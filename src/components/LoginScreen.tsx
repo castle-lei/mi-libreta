@@ -333,7 +333,7 @@ export function LoginScreen({ onLogin }: Props) {
               <>
                 <h2 className="sticky-title">Modo demostración</h2>
                 <p className="sticky-text">
-                  Google aún no está conectado, así que las cuentas y las tareas se guardan <strong>solo en este
+                  El servidor aún no está conectado, así que las cuentas y las tareas se guardan <strong>solo en este
                   navegador</strong>. Puedes crear tus propias cuentas o probar con datos de ejemplo:
                 </p>
                 <button type="button" className="sticky-btn" onClick={handleDemo} disabled={busy}>
@@ -359,8 +359,8 @@ export function LoginScreen({ onLogin }: Props) {
               <>
                 <h2 className="sticky-title">Ya está conectado</h2>
                 <p className="sticky-text">
-                  Las cuentas y las tareas se guardan en tu hoja de Google y se sincronizan entre dispositivos al
-                  instante.
+                  Las cuentas y las tareas se guardan en la base de datos de tu servidor y se sincronizan entre
+                  dispositivos al instante.
                 </p>
                 <p className="sticky-text">
                   <strong>Padre o madre:</strong> crea tu cuenta y añade a tus hijos con su Gmail.

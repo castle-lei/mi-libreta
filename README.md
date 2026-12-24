@@ -19,12 +19,18 @@ lo que queda por hacer de lo que ya está hecho.
 - **Clave de 4 números** opcional para el padre/madre (evita que un hijo entre en su perfil y cambie tareas).
 - Funciona en móvil y en ordenador, y se puede **instalar como app** en la pantalla de inicio.
 
-La app se publica gratis en **GitHub Pages** y guarda todo en **tu propia hoja de Google** mediante un
-script de **Google Apps Script**. No hace falta crear ninguna cuenta nueva ni pagar nada.
+**Arquitectura:** React + Vite (web) → **Django** (API Python) → **SQLite** (base de datos en un solo archivo).
+Todo corre en una mini PC de la casa; los móviles entran por la wifi. No hace falta ninguna cuenta de Google
+ni servicio en la nube.
+
+```
+Móvil / PC  ──(wifi)──▶  Mini PC: Django (Waitress) ──▶ backend/data/db.sqlite3
+                          └── sirve también la web construida (dist/)
+```
 
 ---
 
-## 1. Pruébala ahora mismo (modo demo)
+## 1. Pruébala ahora mismo (modo demo, sin servidor)
 
 Necesitas [Node.js](https://nodejs.org) 20.19+ (mejor 22 o 24).
 
@@ -33,8 +39,8 @@ npm install
 npm run dev
 ```
 
-Abre la dirección que aparece (normalmente `http://localhost:5173`). Sin configurar nada, la app arranca en
-**modo demo**: todo funciona, pero las cuentas y las tareas se guardan **solo en ese navegador**.
+Abre `http://localhost:5173`. Sin backend, la app arranca en **modo demo**: todo funciona, pero las cuentas y
+las tareas se guardan **solo en ese navegador**.
 
 Pulsa **«Cargar ejemplo y entrar como Ana (Mamá)»** y prueba con estas cuentas:
 
@@ -48,117 +54,114 @@ Pulsa **«Cargar ejemplo y entrar como Ana (Mamá)»** y prueba con estas cuenta
 > `lucia@demo.com` y verás a la vez la hoja de Lucía y el panel de Ana: lo que marque una aparece en la otra
 > en menos de un segundo.
 
-Para probar la demo en el móvil sin publicar nada, usa `npm run dev -- --host` y entra desde el móvil a la
-dirección `http://TU-IP-LOCAL:5173` (los dos en la misma wifi).
-
 ---
 
-## 2. Conectar con tu Google (para que se sincronice de verdad)
+## 2. Arrancarla en la mini PC (modo real, con base de datos)
 
-En modo demo los datos no salen del navegador. Para que padre/madre e hijos compartan las mismas tareas
-entre móviles y ordenadores, vamos a usar **una hoja de cálculo tuya** y un **script de Google** que la lee
-y la escribe. Son unos 10 minutos y solo se hace una vez.
+Requisitos en la mini PC:
 
-### 2.1. Crea la hoja de cálculo
+- **Python 3.10 o superior** ([python.org](https://www.python.org/downloads/); en Windows marca *Add python.exe to PATH*).
+- **Node.js 22 o superior** solo para construir la web la primera vez (o copia la carpeta `dist/` ya construida).
 
-1. Entra en <https://sheets.new> con tu Gmail.
-2. Ponle un nombre, por ejemplo **Mi Libreta**, en la esquina superior izquierda.
-3. No hace falta que escribas nada: el script creará solas las hojas **«Cuentas»** y **«Tareas»**.
-4. Comprueba la zona horaria: **Archivo → Configuración → Zona horaria**. El cambio de día (y por tanto el
-   arrastre de tareas a mañana) ocurre a medianoche en esa zona horaria.
+### La forma fácil
 
-### 2.2. Pega el script
+- **Windows:** doble clic en `scripts\start-server.bat` (o en PowerShell: `.\scripts\start-server.ps1`).
+- **Linux / macOS:** `chmod +x scripts/start-server.sh && ./scripts/start-server.sh`
 
-1. En la hoja: menú **Extensiones → Apps Script**. Se abre el editor con un archivo `Código.gs`.
-2. Borra todo lo que haya dentro y pega **el contenido completo** de [`apps-script/Code.gs`](apps-script/Code.gs).
-3. Guarda con **Ctrl+S** (o el icono del disquete) y ponle nombre al proyecto si te lo pide (por ejemplo
-   «Mi Libreta»).
+El script crea el entorno virtual `.venv`, instala Django/Waitress, construye la web si falta, prepara la base
+de datos y arranca el servidor. La primera vez tarda un poco; después es casi instantáneo.
 
-### 2.3. Publícalo como aplicación web
+Verás algo así:
 
-1. Arriba a la derecha: **Implementar → Nueva implementación**.
-2. Pulsa el engranaje ⚙️ y elige **Aplicación web**.
-3. Rellena así:
-   - **Descripción:** `Mi Libreta` (lo que quieras).
-   - **Ejecutar como:** **Yo** (tu Gmail).
-   - **Quién puede acceder:** **Cualquier persona**.
-     *(Es imprescindible para que la web publicada en GitHub Pages pueda hablar con el script. Lo que
-     protege tus datos es que la URL es larga y difícil de adivinar; más abajo tienes la letra pequeña.)*
-4. Pulsa **Implementar**. Google te pedirá autorizar el script:
-   - Elige tu cuenta.
-   - Saldrá un aviso de que Google no ha verificado la aplicación. Es normal: **es tu propio script**.
-     Pulsa **Configuración avanzada → Ir a Mi Libreta (no seguro)** y luego **Permitir**.
-5. Copia la **URL de la aplicación web**: empieza por `https://script.google.com/macros/s/` y termina
-   en `/exec`.
-
-> Si quieres comprobar que está bien publicada, abre esa URL en el navegador: debe responder
-> `{"ok":true,"service":"mi-libreta",...}`.
-
-### 2.4. Pega la URL en la app
-
-Abre [`src/config.ts`](src/config.ts) y pega tu URL entre las comillas:
-
-```ts
-export const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycb...tuURL.../exec';
+```
+  Mi Libreta está en marcha:
+    En esta mini PC:  http://localhost:8000
+    Desde el móvil:   http://IP-DE-LA-MINI-PC:8000   (en la misma wifi)
 ```
 
-Guarda el archivo. Vuelve a ejecutar `npm run dev` (o `npm run build`): la nota amarilla de la pantalla de
-entrada ya no dirá «Modo demostración», sino **«Ya está conectado»**. A partir de aquí:
+- En la mini PC: abre `http://localhost:8000`.
+- En el móvil u otro ordenador de la misma wifi: `http://IP-DE-LA-MINI-PC:8000`
+  (la IP la ves con `ipconfig` en Windows o `ip addr` / `hostname -I` en Linux).
+- La primera vez Windows preguntará por el cortafuegos: permite el acceso en **redes privadas**.
+- Para pararlo: `Ctrl + C` en la ventana.
 
-- Crea tu cuenta de padre/madre (elige Papá o Mamá, tu nombre, tu Gmail y, si quieres, una clave de 4 números).
-- Pulsa **«+ Añadir hijo/a»** y escribe su nombre, si es Hijo o Hija, y **su Gmail**.
-- Que tu hijo o hija entre con ese Gmail. Verá sus tareas y tú verás lo que hace al momento.
+La base de datos es el archivo **`backend/data/db.sqlite3`**. Ahí quedan las cuentas y las tareas; no se
+borra al reiniciar.
 
-> La primera vez que la app hable con el script, este creará las hojas **«Cuentas»** y **«Tareas»** dentro de
-> tu hoja de cálculo. Puedes mirarlas cuando quieras: ahí están tus datos.
+### A mano (si prefieres ver cada paso)
 
-### 2.5. Si algún día cambias el script
+```bash
+python -m venv .venv
+# Windows:  .venv\Scripts\python -m pip install -r backend\requirements.txt
+# Linux:    .venv/bin/python -m pip install -r backend/requirements.txt
+npm ci
+npm run build
+# Windows:
+.venv\Scripts\python backend\manage.py migrate
+cd backend
+..\.venv\Scripts\waitress-serve --listen=0.0.0.0:8000 milibreta.wsgi:application
+# Linux:
+.venv/bin/python backend/manage.py migrate
+cd backend
+../.venv/bin/waitress-serve --listen=0.0.0.0:8000 milibreta.wsgi:application
+```
 
-Cada vez que modifiques `Code.gs` (o pegues una versión nueva) tienes que publicar una versión:
+Para probar el servidor con el recargado automático de Django (solo desarrollo):
 
-**Implementar → Gestionar implementaciones → ✏️ (lápiz) → Versión: Nueva versión → Implementar.**
+```bash
+cd backend
+..\.venv\Scripts\python manage.py runserver 0.0.0.0:8000
+```
 
-La URL **no cambia**. Si en lugar de eso creas una implementación nueva, tendrás que pegar la URL nueva en
-`src/config.ts`.
+### Configuración (variables de entorno, todas opcionales)
 
-### Si el script es independiente (no vinculado a la hoja)
+| Variable | Para qué sirve | Por defecto |
+| --- | --- | --- |
+| `MI_LIBRETA_PORT` | Puerto del servidor (solo la usan los scripts de arranque) | `8000` |
+| `MI_LIBRETA_TZ` | Zona horaria para el cambio de día (el arrastre ocurre a medianoche) | `Europe/Madrid` |
+| `MI_LIBRETA_DB` | Ruta del archivo SQLite | `backend/data/db.sqlite3` |
+| `MI_LIBRETA_HOSTS` | Hosts permitidos, separados por comas | `*` (cualquiera de la red) |
+| `DJANGO_SECRET_KEY` | Clave interna de Django | una de desarrollo |
+| `MI_LIBRETA_DIST` | Carpeta de la web construida | `dist/` |
+| `MI_LIBRETA_DEBUG` | `1` para modo desarrollo de Django | `0` |
 
-Lo normal es lo de arriba (script vinculado desde la hoja). Si prefieres un proyecto de Apps Script suelto
-(<https://script.google.com> → Nuevo proyecto), crea en **Configuración del proyecto → Propiedades del script**
-una propiedad llamada `SPREADSHEET_ID` con el ID de tu hoja (el trozo largo que hay entre `/d/` y `/edit`
-en su URL) y pega ahí `Code.gs`.
+Ejemplo para Cuba: define `MI_LIBRETA_TZ=America/Havana` antes de arrancar (en PowerShell:
+`$env:MI_LIBRETA_TZ='America/Havana'`; en Linux: `MI_LIBRETA_TZ=America/Havana ./scripts/start-server.sh`).
+
+### Copias de seguridad
+
+```bash
+.venv\Scripts\python backend\manage.py respaldar     # crea backend/backups/milibreta-AAAAMMDD-HHMMSS.sqlite3
+```
+
+Para restaurar: para el servidor y sustituye `backend/data/db.sqlite3` por la copia.
+
+### Que arranque sola al encender la mini PC
+
+- **Windows:** *Programador de tareas* → *Crear tarea básica* → *Al iniciar el equipo* → acción
+  *Iniciar un programa*: `powershell.exe` con argumentos
+  `-NoProfile -ExecutionPolicy Bypass -File "E:\ruta\scripts\start-server.ps1"`.
+- **Linux (systemd):** crea `/etc/systemd/system/mi-libreta.service`:
+
+  ```ini
+  [Unit]
+  Description=Mi Libreta
+  After=network.target
+
+  [Service]
+  WorkingDirectory=/home/USUARIO/mi-libreta
+  ExecStart=/home/USUARIO/mi-libreta/scripts/start-server.sh
+  Restart=on-failure
+
+  [Install]
+  WantedBy=multi-user.target
+  ```
+
+  Luego: `sudo systemctl enable --now mi-libreta`.
 
 ---
 
-## 3. Publicar en GitHub Pages
-
-La app es una web estática (se construye en la carpeta `dist/`), así que GitHub Pages la sirve gratis con
-HTTPS. El repositorio incluye el flujo de trabajo [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml):
-cada vez que subas cambios a la rama `main`, GitHub comprueba el backend, construye la web y la publica.
-
-1. Crea un repositorio vacío en <https://github.com/new> (por ejemplo `mi-libreta`). No marques «Add a README».
-2. En la carpeta del proyecto:
-
-   ```bash
-   git init
-   git add .
-   git commit -m "Mi Libreta: primera versión"
-   git branch -M main
-   git remote add origin https://github.com/TU-USUARIO/mi-libreta.git
-   git push -u origin main
-   ```
-
-3. En GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-4. Espera un par de minutos a que termine la acción **«Publicar en GitHub Pages»** (pestaña *Actions*).
-5. Tu libreta estará en `https://TU-USUARIO.github.io/mi-libreta/`. Ábrela en el móvil y en el ordenador,
-   y añádela a la pantalla de inicio si quieres usarla como una app.
-
-Recuerda que la URL de Apps Script viaja dentro del código de la web: si el repositorio es público,
-cualquiera que mire el código puede verla. Por eso la seguridad es la que es (ver punto 6).
-
----
-
-## 4. Cómo se usa
+## 3. Cómo se usa
 
 ### Padre / madre
 
@@ -198,78 +201,97 @@ cualquiera que mire el código puede verla. Por eso la seguridad es la que es (v
 | Tarea hecha | No se arrastra. Hoy se ve tachada; mañana pasa al historial del padre/madre. |
 | Deshacer una tarea con reloj | Vuelve con el objetivo completo (0 hechos), lista para empezar de nuevo. |
 
-Los días se cuentan según la zona horaria de la hoja de cálculo.
+Los días se cuentan según la zona horaria configurada (`MI_LIBRETA_TZ`).
 
 ---
 
-## 5. Pruebas y desarrollo
+## 4. Desarrollo y pruebas
 
 ```bash
-npm run dev            # desarrollo con recarga en caliente
-npm run build          # comprueba tipos y construye dist/
-npm run preview        # sirve dist/ en http://localhost:4173
+npm run dev            # web en modo demo (http://localhost:5173)
+npm run dev:api        # web contra Django en http://localhost:8000 (proxy /api → 8000)
+npm run build          # comprueba tipos y construye dist/ para Django (API en /api)
+npm run build:demo     # construye dist-demo/ sin backend (para GitHub Pages)
+npm run preview        # sirve dist/ en http://localhost:4173 (con proxy /api → 8000)
 npm run typecheck      # solo comprobación de tipos
-npm run test:backend   # 71 pruebas del backend de Apps Script (Node, sin Google)
-npm run test:e2e       # recorrido completo en un navegador real (necesita `npm run preview` en marcha)
-npm run screenshots    # capturas de la app en screenshots/ (necesita `npm run preview`)
+
+npm run test:backend   # pruebas del backend Django (escenario completo + capa HTTP)
+npm run test:e2e       # recorrido completo en navegador real en modo demo (se autogestiona)
+npm run test:server    # recorrido en navegador contra el Django real en http://localhost:8000
+npm run screenshots    # capturas en screenshots/ (modo demo)
 ```
 
-- `npm run test:backend` ejecuta `apps-script/Code.gs` de verdad dentro de Node, con una hoja de cálculo
-  simulada, y comprueba cuentas, claves, permisos, temporizadores, cambio de día, medianoche, historial y
-  persistencia. Es la misma prueba que pasa GitHub antes de publicar.
-- `npm run test:e2e` abre Edge o Chrome (define `BROWSER_PATH` si tu navegador está en otro sitio) y usa
-  la demo para recorrer la app entera: crear cuenta, añadir hija, apuntar/editar/borrar tareas, sincronía
-  entre dos pestañas, reloj hasta cero con campanita, deshacer, móvil…
-- En modo demo la sesión va en `sessionStorage` (una por pestaña) y los datos en `localStorage`
-  (`mi-libreta-demo-v1`). Con Google conectado la sesión va en `localStorage`.
+Para `npm run dev:api` o `npm run test:server`, arranca antes Django en el puerto 8000 (por ejemplo
+`cd backend && ..\.venv\Scripts\python manage.py runserver 8000`). El test de servidor crea cuentas con
+Gmails únicos, así que puedes repetirlo sin limpiar la base de datos.
+
+`npm run test:e2e` y `npm run test:server` abren Edge o Chrome (define `BROWSER_PATH` si tu navegador está
+en otro sitio).
 
 ### Estructura
 
 ```
-apps-script/Code.gs          Backend para Google Apps Script (pegar en tu hoja)
-scripts/test-apps-script.mjs Pruebas del backend con hoja simulada
-scripts/e2e-demo.mjs         Prueba completa en navegador real
-scripts/screenshots.mjs      Capturas de pantalla
-.github/workflows/deploy.yml Publicación automática en GitHub Pages
-src/config.ts                ← aquí va la URL de Apps Script
-src/lib/                     tipos, reloj, horas, sonido, sesión, backend remoto y demo
-src/components/              pantallas y piezas de la libreta (hoja, nota, filas, raya…)
-src/styles/                  base.css (madera, botones, nota) y notebook.css (la hoja)
-public/                      favicon y manifest para instalar la app
+backend/
+  manage.py                    utilidades de Django
+  requirements.txt             Django, WhiteNoise y Waitress
+  milibreta/settings.py        configuración (SQLite, zona horaria, dist/)
+  milibreta/urls.py            /api y servicio de la web
+  libreta/models.py            Account (padres e hijos) y Task (tareas)
+  libreta/services.py          lógica: cuentas, claves, tareas, reloj, arrastre
+  libreta/views.py             API JSON y página inicial
+  libreta/middleware.py        CORS para la API
+  libreta/tests.py             pruebas del escenario completo y de la API
+  libreta/management/commands/respaldar.py   copia de seguridad de SQLite
+  data/db.sqlite3              base de datos (se crea sola; ignorada en git)
+
+src/
+  config.ts                    API_URL (variable VITE_API_URL) y modo demo
+  lib/                         tipos, reloj, horas, sonido, sesión, API y backend demo
+  components/                  pantallas y piezas de la libreta (hoja, nota, filas, raya…)
+  styles/                      base.css (madera, botones, nota) y notebook.css (la hoja)
+scripts/
+  start-server.ps1 / .bat / .sh   arranque en la mini PC
+  run-backend-tests.mjs        npm run test:backend
+  run-e2e.mjs + e2e-demo.mjs   npm run test:e2e (modo demo, reloj simulado)
+  e2e-server.mjs               npm run test:server (Django real)
+  run-screenshots.mjs          npm run screenshots
+.github/workflows/deploy.yml   publica solo la demo en GitHub Pages
 ```
 
-### Cambiar detalles
+### La API en dos palabras
 
-- **Frecuencia de sincronización:** `POLL_REMOTE_MS` en `src/config.ts` (2500 ms por defecto).
-  Las pestañas en segundo plano no preguntan; al volver a la pestaña se actualiza al momento.
-- **Duración máxima de una tarea con reloj:** 720 minutos, en `parseMinutes` (Code.gs y mockBackend.ts)
-  y en el formulario.
-- **Colores y papel:** variables al principio de `src/styles/notebook.css` (`--line-h` es la altura del
-  renglón; todo lo demás está calculado para que las filas caigan justo sobre los renglones).
+Todas las acciones son `POST /api` con JSON `{ "action": "...", ...datos }`. Respuesta:
+`{ "ok": true, ...datos, "now": ms }` o `{ "ok": false, "error": "CODIGO", "message": "...", "now": ms }`.
+`GET /api` devuelve el estado del servicio. Acciones: `login`, `registerParent`, `addChild`, `sync`,
+`createTask`, `updateTask`, `deleteTask`, `timer`, `complete`, `uncomplete`.
+
+La web pregunta cada 2,5 s (`POLL_REMOTE_MS` en `src/config.ts`); las pestañas en segundo plano no preguntan
+y al volver a la pestaña se actualiza al momento. La hora buena es la del servidor, no la del móvil.
+
+---
+
+## 5. GitHub Pages (opcional, solo demo)
+
+El repositorio incluye `.github/workflows/deploy.yml`: en cada push a `main` pasa las pruebas de Django y
+publica una **demo estática** en GitHub Pages (sin backend; los datos se guardan en el navegador).
+La app de verdad es la de la mini PC.
+
+Si quieres publicar esa demo: en GitHub, **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
 ---
 
 ## 6. Privacidad y seguridad: la letra pequeña (importante)
 
-- **No hay contraseñas ni autenticación real.** Cualquiera que tenga la URL del script (y la URL de tu web
-  de GitHub Pages es pública) puede llamarlo y ver o modificar los datos de la hoja. La «clave» de 4 números
-  del padre/madre solo impide que un hijo entre en el perfil de su padre/madre desde la app; no cifra nada
-  y se puede saltar llamando al script directamente. Está pensada para uso familiar y honrado, no para
-  datos sensibles.
-- Los Gmail se guardan en la hoja **sin verificar**: si alguien escribe el Gmail de otra persona, entra como
-  ella. No uses la app con Gmails que no quieras que se vean en tu hoja.
-- Los datos viven en **tu hoja de Google** (los ves y los puedes borrar o exportar cuando quieras) y pasan
-  por los servidores de Google y de GitHub Pages. No guardes información delicada.
-- La clave de 4 números se guarda como hash SHA-256 (nunca en claro). Para cambiarla o quitarla, edita la
-  hoja **Cuentas** y borra la celda `pinHash` de esa cuenta (o pide que la cambien en la app).
-- Si crees que la URL del script se ha filtrado: en Apps Script **Implementar → Gestionar implementaciones**
-  crea una implementación nueva (URL nueva), actualiza `src/config.ts`, vuelve a publicar y archiva la vieja.
-- **Cuotas de Google:** una app web de Apps Script tiene un máximo de 6 minutos por ejecución y 30
-  ejecuciones simultáneas por usuario; preguntar cada 2,5 s no consume la cuota diaria de «disparadores».
-  Si algún día ves errores de «demasiadas peticiones», sube `POLL_REMOTE_MS` (por ejemplo a 5000).
-- Cada hijo/a pertenece a la cuenta de padre/madre que lo añadió: solo esa cuenta ve y gestiona sus tareas.
-  Si en casa sois dos adultos y queréis gestionar las mismas tareas, entrad los dos con la misma cuenta de
-  padre/madre (o cread una cuenta y añadid a los hijos desde ella).
+- **Pensada para la red de casa.** No la abras a internet (ni abras el puerto en el router) sin poner delante
+  un proxy con HTTPS y autenticación de verdad. En la wifi de casa, cualquiera que conozca la IP puede entrar.
+- **No hay contraseñas ni sesiones reales.** El «login» es el Gmail; la clave de 4 números del padre/madre
+  solo impide que un hijo entre en su perfil desde la app, no cifra nada y se puede saltar llamando a la API
+  directamente. Los Gmail se guardan **sin verificar**.
+- La clave de 4 números se guarda como hash SHA-256 (nunca en claro) en la columna `pin_hash`.
+- Los datos viven en **`backend/data/db.sqlite3`** en tu mini PC. Haz copias con `manage.py respaldar` y no
+  guardes información delicada.
+- Si algún día expones la app fuera de casa, usa una VPN (por ejemplo Tailscale o WireGuard) en lugar de
+  abrir puertos.
 
 ---
 
@@ -277,15 +299,15 @@ public/                      favicon y manifest para instalar la app
 
 | Qué ves | Qué hacer |
 | --- | --- |
-| La nota amarilla dice «Modo demostración» | `APPS_SCRIPT_URL` está vacía o no tiene el formato `https://script.google.com/macros/s/…/exec`. |
-| «La respuesta del servidor no es válida…» | La implementación no es accesible para «cualquier persona», o has pegado la URL de la hoja en lugar de la de la app web. Revisa **Implementar → Gestionar implementaciones**. |
-| «No hay conexión con el servidor» | Sin internet, o la implementación se archivó. Vuelve a implementar y comprueba la URL abriéndola en el navegador. |
-| «Algo ha fallado en el servidor: No encuentro la hoja de cálculo…» | El script no está vinculado a la hoja. Créalo desde la hoja (Extensiones → Apps Script) o define `SPREADSHEET_ID`. |
-| Las tareas cambian de día a una hora rara | Ajusta la zona horaria de la hoja: **Archivo → Configuración → Zona horaria**. |
+| La web dice «Modo demostración» | Estás usando `npm run dev` o la demo de GitHub Pages. La versión con backend es la que sirve Django en `http://IP:8000` (`npm run build` + `scripts/start-server`). |
+| En el móvil no carga | ¿Misma wifi? ¿Usaste la IP de la mini PC y el puerto 8000? ¿El cortafuegos de Windows permite red privada? |
+| «No hay conexión con el servidor…» | La mini PC está apagada, cambió de IP o el servidor no está en marcha. Revisa la ventana de `start-server`. |
+| «Falta construir la web» (503) | No existe `dist/`. Ejecuta `npm run build` en la carpeta del proyecto y recarga. |
+| Las tareas cambian de día a una hora rara | Ajusta `MI_LIBRETA_TZ` (por ejemplo `America/Havana`) y reinicia el servidor. |
 | No suena la campanita | El navegador exige un toque previo en la pantalla (pulsa *Iniciar* o cualquier botón). En iPhone, quita el modo silencio. |
-| He cambiado `Code.gs` y no pasa nada | Falta publicar una **nueva versión** de la implementación (punto 2.5). |
-| He olvidado la clave de padre/madre | Borra la celda `pinHash` de esa fila en la hoja **Cuentas**; entrarás sin clave. |
-| GitHub Pages da 404 | En **Settings → Pages → Source** debe estar *GitHub Actions* y el flujo de trabajo tiene que haber terminado en verde. |
+| He olvidado la clave de padre/madre | Para el servidor y ejecuta `python backend/manage.py shell -c "from libreta.models import Account; Account.objects.filter(gmail='TU@gmail.com').update(pin_hash=None)"`. |
+| Quiero empezar de cero | Para el servidor, borra `backend/data/db.sqlite3` y vuelve a arrancar (se crea vacía). |
+| `npm run dev` dice que el puerto 5173 está ocupado | Ya hay otro Vite en marcha: ciérralo con `Ctrl + C` o usa `Get-NetTCPConnection -LocalPort 5173 -State Listen \| ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }`. |
 
 ---
 

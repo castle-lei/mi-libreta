@@ -1,0 +1,5 @@
+# Backend de Mi Libreta (Django + SQLite).
+# Compatible con Python 3.10 o superior.
+Django>=5.2,<6.0
+whitenoise>=6.8,<7
+waitress>=3.0,<4

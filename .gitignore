@@ -1,5 +1,6 @@
 node_modules
 dist
+dist-demo
 dist-ssr
 *.local
 .vite
@@ -7,3 +8,11 @@ screenshots
 *.log
 .DS_Store
 Thumbs.db
+
+# Backend Django
+.venv/
+__pycache__/
+*.py[cod]
+backend/data/
+backend/staticfiles/
+backend/backups/

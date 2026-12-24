@@ -18,7 +18,7 @@ export function TopBar({ account, syncError, onLogout }: TopBarProps) {
         </span>
         <span className="brand-name">Mi Libreta</span>
         {IS_DEMO_MODE && (
-          <span className="demo-flag" title="Google no está conectado: los datos se guardan solo en este navegador.">
+          <span className="demo-flag" title="Servidor no conectado: los datos se guardan solo en este navegador.">
             modo demo
           </span>
         )}

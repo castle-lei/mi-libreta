@@ -5,7 +5,7 @@ const KEY = 'mi-libreta-session-v1';
 
 // En modo demo la sesión va por pestaña (sessionStorage): así puedes abrir dos
 // pestañas y entrar como padre/madre en una e hijo/hija en la otra.
-// Con Google conectado se guarda en el dispositivo (localStorage) para no
+// Con el servidor conectado se guarda en el dispositivo (localStorage) para no
 // tener que escribir el Gmail cada vez.
 function storage(): Storage | null {
   try {

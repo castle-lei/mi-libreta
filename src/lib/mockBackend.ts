@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  Backend de MODO DEMO (sin Google conectado).
-//  Implementa las mismas acciones que apps-script/Code.gs, pero guardando todo
-//  en localStorage. Sirve para probar la app y para la vista previa del diseño.
+//  Backend de MODO DEMO (sin servidor conectado).
+//  Implementa las mismas acciones que el backend Django (backend/libreta/services.py),
+//  pero guardando todo en localStorage. Sirve para probar la app y para la vista previa del diseño.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { ApiError } from './remoteBackend';
