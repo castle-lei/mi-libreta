@@ -1,0 +1,1081 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Mi Libreta · notebook.css
+   La hoja de libreta: papel, renglones, línea azul, tareas, temporizadores,
+   raya divisoria, pestañas y formularios de entrada.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.notebook {
+  --line-h: 44px;
+  --pad-top: 68px;
+  --pad-bottom: 42px;
+  --margin-x: 104px;
+  --pad-left: 126px;
+  --pad-right: 34px;
+  --paper: #fffdf6;
+  --rule: rgba(34, 30, 26, 0.55);
+  --blue-line: rgba(43, 106, 224, 0.85);
+  position: relative;
+  width: 100%;
+  padding: var(--pad-top) var(--pad-right) var(--pad-bottom) var(--pad-left);
+  color: var(--ink);
+  font-family: var(--font-hand);
+  border-radius: 3px 5px 7px 4px;
+  background-color: var(--paper);
+  /* Capas: línea azul del margen · renglones negros · luz del papel · color base */
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent calc(var(--margin-x) - 1.2px),
+      var(--blue-line) calc(var(--margin-x) - 1.2px),
+      var(--blue-line) calc(var(--margin-x) + 1.3px),
+      transparent calc(var(--margin-x) + 1.3px)
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--line-h) - 1.6px),
+      var(--rule) calc(var(--line-h) - 1.6px),
+      var(--rule) var(--line-h)
+    ),
+    radial-gradient(120% 55% at 16% 0%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, #fffef9 0%, #fcf7ec 55%, #f8f1e2 100%);
+  background-repeat: no-repeat;
+  background-position:
+    0 0,
+    0 var(--pad-top),
+    0 0,
+    0 0;
+  box-shadow:
+    0 30px 55px -12px rgba(0, 0, 0, 0.55),
+    0 12px 22px rgba(0, 0, 0, 0.32),
+    0 1px 0 rgba(255, 255, 255, 0.65) inset;
+  transform: rotate(-0.3deg);
+  transform-origin: 50% 30%;
+  transition: opacity 0.15s;
+}
+
+.notebook.is-switching {
+  opacity: 0.55;
+}
+
+/* Agujeros de perforadora en el margen izquierdo */
+.holes {
+  position: absolute;
+  left: calc(var(--margin-x) * 0.27);
+  top: 108px;
+  bottom: 96px;
+  width: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.hole {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #4d2d16 0%, #2f1a0c 62%, #1d0f06 100%);
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.75),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.12),
+    0 1.5px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Esquina doblada */
+.paper-fold {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 38px;
+  height: 38px;
+  background: linear-gradient(135deg, transparent 48%, #f1e7d0 50%, #d8c7a4 100%);
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+  border-radius: 0 0 7px 0;
+  filter: drop-shadow(-3px -3px 4px rgba(80, 50, 10, 0.18));
+  pointer-events: none;
+}
+
+/* ───────────────────────────── Cabecera de la hoja ───────────────────────────── */
+
+.sheet-line {
+  height: var(--line-h);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 5px;
+  min-width: 0;
+}
+
+.sheet-title {
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 44px;
+  line-height: 0.86;
+  letter-spacing: 0.2px;
+  color: #1b2447;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.sheet-date {
+  font-family: var(--font-hand);
+  font-weight: 600;
+  font-size: 26px;
+  line-height: 1;
+  color: rgba(31, 42, 85, 0.72);
+  white-space: nowrap;
+  transform: rotate(-2deg);
+  flex-shrink: 0;
+  padding-bottom: 2px;
+}
+
+.sheet-sub-row {
+  padding-bottom: 7px;
+}
+
+.sheet-hello,
+.sheet-by {
+  font-family: var(--font-hand);
+  font-weight: 600;
+  font-size: 25px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.sheet-hello {
+  color: rgba(31, 42, 85, 0.78);
+}
+
+.sheet-count {
+  font-family: var(--font-note);
+  font-weight: 700;
+  font-size: 14.5px;
+  line-height: 1;
+  color: rgba(31, 42, 85, 0.62);
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding-bottom: 2px;
+}
+
+/* ───────────────────────────── Tareas ───────────────────────────── */
+
+.task-row {
+  display: flex;
+  flex-direction: column;
+}
+
+.task-line {
+  height: var(--line-h);
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding-bottom: 4px;
+  min-width: 0;
+}
+
+.task-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--font-hand);
+  font-weight: 600;
+  font-size: 27px;
+  line-height: 0.9;
+  letter-spacing: 0.1px;
+  color: #1c2648;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.task-title.is-done {
+  color: rgba(31, 42, 85, 0.52);
+  text-decoration: line-through;
+  text-decoration-color: var(--red-pen);
+  text-decoration-thickness: 2.2px;
+}
+
+.task-tag {
+  flex-shrink: 0;
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 21px;
+  line-height: 1;
+  transform: rotate(-2deg);
+  white-space: nowrap;
+  padding-bottom: 2px;
+}
+
+.chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-note);
+  font-weight: 700;
+  font-size: 12.5px;
+  line-height: 1;
+  padding: 4px 8px 3px;
+  border-radius: 999px;
+  white-space: nowrap;
+  margin-bottom: 3px;
+}
+
+.chip-carry {
+  background: rgba(196, 122, 22, 0.16);
+  color: #8a5310;
+  border: 1.2px dashed rgba(138, 83, 16, 0.55);
+  transform: rotate(-1.5deg);
+}
+
+.chip-done {
+  background: rgba(43, 122, 61, 0.12);
+  color: #2b6a3a;
+}
+
+.chip-soft {
+  background: rgba(31, 42, 85, 0.08);
+  color: rgba(31, 42, 85, 0.72);
+}
+
+/* Casilla dibujada a mano */
+.checkbox {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  transition: transform 0.15s;
+}
+
+.checkbox svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.checkbox-box {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.checkbox-tick {
+  fill: none;
+  stroke: var(--red-pen);
+  stroke-width: 3.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 42;
+  stroke-dashoffset: 42;
+  transition: stroke-dashoffset 0.38s cubic-bezier(0.3, 0.9, 0.4, 1.2) 0.04s;
+}
+
+.checkbox.is-checked .checkbox-tick {
+  stroke-dashoffset: 0;
+}
+
+.checkbox:hover:not(:disabled) {
+  transform: scale(1.08) rotate(-3deg);
+}
+
+.checkbox:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.checkbox:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+/* Línea del temporizador */
+.timer-line {
+  height: var(--line-h);
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding-bottom: 5px;
+  padding-left: 42px;
+  min-width: 0;
+}
+
+.timer-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-family: var(--font-note);
+  font-weight: 700;
+  font-size: 14.5px;
+  line-height: 1;
+  color: var(--ink);
+  background: rgba(31, 42, 85, 0.06);
+  border: 2px solid var(--ink);
+  border-radius: 13px 17px 12px 18px / 16px 12px 18px 13px;
+  padding: 5px 13px 5px 9px;
+  box-shadow: 1px 2px 0 rgba(31, 42, 85, 0.22);
+  transition:
+    transform 0.15s,
+    background 0.15s,
+    box-shadow 0.15s;
+}
+
+.timer-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.timer-btn:hover:not(:disabled) {
+  background: rgba(31, 42, 85, 0.12);
+  transform: translateY(-1px) rotate(-1deg);
+  box-shadow: 1px 3px 0 rgba(31, 42, 85, 0.2);
+}
+
+.timer-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.timer-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.timer-btn.is-running {
+  background: rgba(184, 60, 46, 0.1);
+  border-color: #9c3327;
+  color: #9c3327;
+}
+
+.countdown {
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 0.82;
+  letter-spacing: 0.5px;
+  color: #1c2648;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.countdown.is-running {
+  color: #1f5fae;
+}
+
+.timer-note {
+  font-family: var(--font-hand);
+  font-weight: 600;
+  font-size: 21px;
+  line-height: 1;
+  color: rgba(31, 42, 85, 0.58);
+  transform: rotate(-2deg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Línea del temporizador en el panel del padre/madre */
+.parent-timer-line {
+  gap: 9px;
+  padding-left: 42px;
+}
+
+.p-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  font-family: var(--font-note);
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1;
+  color: rgba(31, 42, 85, 0.72);
+  white-space: nowrap;
+}
+
+.p-status svg {
+  width: 11px;
+  height: 11px;
+}
+
+.p-status.is-running {
+  color: #1f5fae;
+}
+
+.p-quedan {
+  font-family: var(--font-hand);
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 1;
+  color: rgba(31, 42, 85, 0.66);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.p-meta {
+  font-family: var(--font-hand);
+  font-weight: 600;
+  font-size: 21px;
+  line-height: 1;
+  color: rgba(31, 42, 85, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* Acciones de cada fila (editar / borrar) */
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  margin-left: 2px;
+  margin-bottom: 2px;
+}
+
+.icon-btn {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  color: rgba(31, 42, 85, 0.56);
+  transition:
+    background 0.15s,
+    color 0.15s,
+    transform 0.15s;
+}
+
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.icon-btn:hover:not(:disabled) {
+  background: rgba(31, 42, 85, 0.09);
+  color: var(--ink);
+  transform: rotate(-6deg);
+}
+
+.icon-btn.icon-danger:hover:not(:disabled) {
+  color: var(--red-pen);
+  background: rgba(184, 60, 46, 0.1);
+}
+
+.icon-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.calendar-mark {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  color: rgba(31, 42, 85, 0.55);
+}
+
+.calendar-mark svg {
+  width: 22px;
+  height: 22px;
+}
+
+.history-mark {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  color: #2b7a3d;
+  font-family: var(--font-note);
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.task-row.is-history .task-title {
+  font-size: 24px;
+  color: rgba(31, 42, 85, 0.62);
+}
+
+.history-toggle-row {
+  height: var(--line-h);
+  display: flex;
+  align-items: center;
+}
+
+.history-toggle-row .link-ink {
+  font-family: var(--font-hand);
+  font-size: 25px;
+  font-weight: 600;
+}
+
+/* ───────────────────────────── Raya divisoria ───────────────────────────── */
+
+.divider {
+  height: var(--line-h);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.divider-label {
+  flex-shrink: 0;
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--red-pen);
+  transform: rotate(-2.2deg);
+}
+
+.divider-svg {
+  flex: 1 1 auto;
+  height: 12px;
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+  margin-top: 6px;
+}
+
+.divider-svg path {
+  fill: none;
+  stroke: var(--red-pen);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ───────────────────────────── Filas de texto ───────────────────────────── */
+
+.empty-row {
+  min-height: var(--line-h);
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 5px;
+  font-family: var(--font-hand);
+  font-weight: 600;
+  font-size: 27px;
+  line-height: 0.95;
+  color: #1c2648;
+}
+
+.empty-row-soft {
+  color: rgba(31, 42, 85, 0.5);
+  font-weight: 500;
+  font-size: 25px;
+}
+
+.cheer-row {
+  color: #2b6a3a;
+  font-weight: 700;
+  transform: rotate(-1.2deg);
+  transform-origin: left center;
+}
+
+/* ───────────────────────────── Pestañas ───────────────────────────── */
+
+.tabs-row {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 5px 6px;
+  padding-left: 30px;
+  padding-right: 18px;
+  margin-bottom: -2px;
+  position: relative;
+  z-index: 3;
+}
+
+.sheet-tab {
+  --tab-ink: var(--ink);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1;
+  color: rgba(60, 40, 20, 0.78);
+  background: linear-gradient(180deg, #f3e6cc, #e7d6b4);
+  border: 1.5px solid rgba(70, 45, 20, 0.28);
+  border-bottom: none;
+  border-radius: 14px 16px 0 0;
+  padding: 9px 16px 8px;
+  box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.14);
+  transform: translateY(4px);
+  transition:
+    transform 0.15s,
+    background 0.15s,
+    color 0.15s;
+}
+
+.sheet-tab:hover:not(.is-active) {
+  transform: translateY(1px);
+  background: linear-gradient(180deg, #f8eed9, #ecdcbd);
+}
+
+.sheet-tab.is-active {
+  background: linear-gradient(180deg, #fffef9, #fdfaf2);
+  color: var(--tab-ink);
+  transform: translateY(1px);
+  z-index: 2;
+  box-shadow: 0 -3px 7px rgba(0, 0, 0, 0.16);
+}
+
+.tab-pill {
+  font-family: var(--font-note);
+  font-weight: 700;
+  font-size: 12.5px;
+  line-height: 1;
+  min-width: 22px;
+  text-align: center;
+  padding: 4px 7px 3px;
+  border-radius: 999px;
+  background: var(--red-pen);
+  color: #fff7e8;
+}
+
+.tab-pill.is-zero {
+  background: #2b7a3d;
+}
+
+.tab-running {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.sheet-tab-add {
+  font-family: var(--font-note);
+  font-size: 14px;
+  gap: 5px;
+  color: rgba(60, 40, 20, 0.74);
+  background: rgba(243, 230, 204, 0.42);
+  border-style: dashed;
+  padding: 10px 14px 9px;
+}
+
+.sheet-tab-add svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ───────────────────────────── Formularios sobre la hoja (entrada) ───────────────────────────── */
+
+.auth-sheet {
+  --line-h: 48px;
+  --pad-top: 56px;
+  --pad-bottom: 40px;
+  --margin-x: 88px;
+  --pad-left: 108px;
+  --pad-right: 40px;
+  max-width: 620px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-logo {
+  font-size: 54px;
+}
+
+.field-row {
+  height: calc(var(--line-h) * 2);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.field-label {
+  height: var(--line-h);
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 5px;
+  font-family: var(--font-note);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: rgba(31, 42, 85, 0.62);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.field-optional {
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-size: 12.5px;
+  color: rgba(31, 42, 85, 0.5);
+  margin-left: 5px;
+}
+
+.field-input {
+  height: var(--line-h);
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  outline: none;
+  font-family: var(--font-hand);
+  font-weight: 600;
+  font-size: 30px;
+  line-height: 1;
+  color: var(--ink);
+  padding: 0 2px 5px;
+  caret-color: var(--red-pen);
+  transition: background 0.15s;
+}
+
+.field-input::placeholder {
+  color: rgba(31, 42, 85, 0.32);
+  font-weight: 500;
+}
+
+.field-input:focus {
+  background: linear-gradient(180deg, transparent 62%, rgba(255, 222, 120, 0.32) 62%);
+}
+
+.field-input-pin {
+  letter-spacing: 0.25em;
+  max-width: 300px;
+}
+
+.field-chips {
+  height: var(--line-h);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 2px;
+}
+
+.ink-chip {
+  border-color: rgba(31, 42, 85, 0.55);
+  color: var(--ink);
+  background: rgba(31, 42, 85, 0.04);
+  font-size: 15px;
+  padding: 7px 18px 6px;
+}
+
+.ink-chip:hover:not(:disabled) {
+  background: rgba(31, 42, 85, 0.09);
+}
+
+.ink-chip.is-active {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.auth-actions {
+  height: calc(var(--line-h) * 2);
+  display: flex;
+  align-items: center;
+  padding-top: 8px;
+}
+
+.auth-foot {
+  font-family: var(--font-note);
+  font-weight: 400;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: rgba(31, 42, 85, 0.78);
+  padding-top: 4px;
+}
+
+/* Latido suave mientras el reloj está en marcha */
+.timer-note,
+.p-status.is-running {
+  animation: marcha 1.6s ease-in-out infinite;
+}
+
+@keyframes marcha {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* ───────────────────────────── Responsive ───────────────────────────── */
+
+@media (max-width: 720px) {
+  .notebook {
+    --line-h: 40px;
+    --pad-top: 50px;
+    --pad-bottom: 34px;
+    --margin-x: 52px;
+    --pad-left: 62px;
+    --pad-right: 14px;
+    transform: none;
+    border-radius: 2px 3px 5px 3px;
+  }
+
+  .holes {
+    left: 12px;
+    top: 72px;
+    bottom: 64px;
+    width: 14px;
+  }
+
+  .hole {
+    width: 14px;
+    height: 14px;
+  }
+
+  .paper-fold {
+    width: 26px;
+    height: 26px;
+  }
+
+  .sheet-line {
+    gap: 8px;
+    padding-bottom: 4px;
+  }
+
+  .sheet-title {
+    font-size: 35px;
+  }
+
+  .sheet-date {
+    font-size: 22px;
+  }
+
+  .sheet-hello,
+  .sheet-by {
+    font-size: 22px;
+  }
+
+  .sheet-count {
+    font-size: 12.5px;
+  }
+
+  .task-line {
+    gap: 8px;
+    padding-bottom: 4px;
+  }
+
+  .task-title {
+    font-size: 24px;
+  }
+
+  .task-tag {
+    font-size: 19px;
+  }
+
+  .chip {
+    font-size: 11.5px;
+    padding: 3px 7px 2px;
+    margin-bottom: 2px;
+  }
+
+  .checkbox {
+    width: 28px;
+    height: 28px;
+  }
+
+  .timer-line,
+  .parent-timer-line {
+    padding-left: 36px;
+    gap: 8px;
+    padding-bottom: 4px;
+  }
+
+  .timer-btn {
+    font-size: 13.5px;
+    padding: 5px 11px 5px 8px;
+  }
+
+  .countdown {
+    font-size: 29px;
+  }
+
+  .timer-note {
+    display: none;
+  }
+
+  .p-status {
+    font-size: 12.5px;
+  }
+
+  .p-quedan {
+    font-size: 19px;
+  }
+
+  .p-meta {
+    display: none;
+  }
+
+  .icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .icon-btn svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .calendar-mark,
+  .history-mark {
+    width: 28px;
+    height: 28px;
+  }
+
+  .task-row.is-history .task-title {
+    font-size: 22px;
+  }
+
+  .divider-label {
+    font-size: 23px;
+  }
+
+  .empty-row {
+    font-size: 23px;
+    padding-bottom: 4px;
+  }
+
+  .empty-row-soft {
+    font-size: 22px;
+  }
+
+  .tabs-row {
+    padding-left: 10px;
+    padding-right: 6px;
+    gap: 4px 5px;
+  }
+
+  .sheet-tab {
+    font-size: 23px;
+    padding: 8px 12px 7px;
+    gap: 5px;
+  }
+
+  .sheet-tab-add {
+    font-size: 12.5px;
+    padding: 9px 10px 8px;
+  }
+
+  .tab-pill {
+    font-size: 11.5px;
+    min-width: 20px;
+    padding: 3px 6px 2px;
+  }
+
+  .auth-sheet {
+    --line-h: 46px;
+    --pad-top: 42px;
+    --pad-bottom: 30px;
+    --margin-x: 56px;
+    --pad-left: 74px;
+    --pad-right: 18px;
+  }
+
+  .auth-logo {
+    font-size: 42px;
+  }
+
+  .field-label {
+    font-size: 11.5px;
+    letter-spacing: 0.05em;
+  }
+
+  .field-input {
+    font-size: 26px;
+  }
+
+  .ink-chip {
+    font-size: 14px;
+    padding: 6px 15px 5px;
+  }
+
+  .auth-foot {
+    font-size: 13.5px;
+  }
+}
+
+@media (max-width: 400px) {
+  .notebook {
+    --margin-x: 46px;
+    --pad-left: 55px;
+    --pad-right: 11px;
+  }
+
+  /* En pantallas muy estrechas, las tareas hechas solo muestran la hora */
+  .task-row.is-completed .chip-soft {
+    display: none;
+  }
+
+  .holes {
+    left: 9px;
+  }
+
+  .sheet-title {
+    font-size: 31px;
+  }
+
+  .sheet-hello,
+  .sheet-by {
+    font-size: 20px;
+  }
+
+  .task-title {
+    font-size: 22px;
+  }
+
+  .countdown {
+    font-size: 26px;
+  }
+
+  .timer-btn {
+    font-size: 12.5px;
+    padding: 5px 9px 5px 7px;
+    gap: 4px;
+  }
+
+  .timer-btn svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .task-tag {
+    font-size: 17px;
+  }
+
+  .p-quedan {
+    font-size: 18px;
+  }
+
+  .auth-sheet {
+    --margin-x: 48px;
+    --pad-left: 62px;
+    --pad-right: 14px;
+  }
+
+  .field-input {
+    font-size: 24px;
+  }
+}
