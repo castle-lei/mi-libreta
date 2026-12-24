@@ -50,8 +50,8 @@ Pulsa **«Cargar ejemplo y entrar como Ana (Mamá)»** y prueba con estas cuenta
 | `lucia@demo.com` | Lucía (Hija) | — |
 | `mateo@demo.com` | Mateo (Hijo) | — |
 
-> **Truco:** en modo demo la sesión va por pestaña. Abre otra pestaña del navegador, entra con
-> `lucia@demo.com` y verás a la vez la hoja de Lucía y el panel de Ana: lo que marque una aparece en la otra
+> **Truco:** en modo demo la sesión va por pestaña. Abre otra pestaña del navegador, elige **Hijo / Hija** y entra
+> con `lucia@demo.com`: verás a la vez la hoja de Lucía y el panel de Ana, y lo que marque una aparece en la otra
 > en menos de un segundo.
 
 ---
@@ -163,6 +163,15 @@ Para restaurar: para el servidor y sustituye `backend/data/db.sqlite3` por la co
 
 ## 3. Cómo se usa
 
+### Entrar
+
+La pantalla de entrada tiene **dos accesos separados**:
+
+- **Padre / Madre**: Gmail y, si la cuenta tiene, su clave de 4 números. Desde aquí también se crea la cuenta
+  de padre/madre (pestaña **Crear cuenta**).
+- **Hijo / Hija**: solo el Gmail que le puso su padre o madre. Si un Gmail es del otro rol, la app avisa y no
+  deja entrar por la pestaña equivocada.
+
 ### Padre / madre
 
 - **Pestañas** arriba de la hoja: una por hijo/a (con el número de tareas pendientes y un ⏱ si tiene un
@@ -263,7 +272,8 @@ scripts/
 Todas las acciones son `POST /api` con JSON `{ "action": "...", ...datos }`. Respuesta:
 `{ "ok": true, ...datos, "now": ms }` o `{ "ok": false, "error": "CODIGO", "message": "...", "now": ms }`.
 `GET /api` devuelve el estado del servicio. Acciones: `login`, `registerParent`, `addChild`, `sync`,
-`createTask`, `updateTask`, `deleteTask`, `timer`, `complete`, `uncomplete`.
+`createTask`, `updateTask`, `deleteTask`, `timer`, `complete`, `uncomplete`. `login` acepta `role`
+(`"parent"` o `"child"`) para rechazar con `WRONG_ROLE` una cuenta del rol contrario.
 
 La web pregunta cada 2,5 s (`POLL_REMOTE_MS` en `src/config.ts`); las pestañas en segundo plano no preguntan
 y al volver a la pestaña se actualiza al momento. La hora buena es la del servidor, no la del móvil.

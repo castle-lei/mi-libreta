@@ -191,11 +191,22 @@ function route(action: string, p: Payload, store: Store, now: number): Record<st
     case 'login': {
       const gmail = normGmail(p.gmail);
       if (!GMAIL_RE.test(gmail)) throw new ApiError('INVALID', 'Escribe tu Gmail para entrar.');
+      const expected = p.role === 'parent' || p.role === 'child' ? p.role : null;
       const acc = store.accounts.find((a) => a.gmail === gmail);
       if (!acc) {
         throw new ApiError(
           'NOT_FOUND',
-          'No encuentro ese Gmail. Si eres hijo o hija, pide a tu padre o madre que añada tu Gmail primero.',
+          expected === 'child'
+            ? 'No encuentro ese Gmail. Pide a tu padre o madre que añada tu Gmail primero.'
+            : 'No encuentro ese Gmail. Si aún no tienes cuenta, créala con «Crear cuenta».',
+        );
+      }
+      if (expected && acc.role !== expected) {
+        throw new ApiError(
+          'WRONG_ROLE',
+          expected === 'child'
+            ? 'Ese Gmail es de padre o madre. Entra desde la pestaña «Padre / Madre».'
+            : 'Ese Gmail es de hijo o hija. Entra desde la pestaña «Hijo / Hija».',
         );
       }
       if (acc.role === 'parent' && acc.pin) {

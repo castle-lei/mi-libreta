@@ -252,12 +252,16 @@ def action_login(p: Payload, now: int, today: str) -> dict[str, Any]:
     gmail = normalize_gmail(p.get('gmail'))
     if not GMAIL_RE.match(gmail):
         raise ApiError('INVALID', 'Escribe tu Gmail para entrar.')
+    expected = p.get('role') if p.get('role') in ('parent', 'child') else None
     acc = Account.objects.select_related('parent').filter(gmail=gmail).first()
     if acc is None:
-        raise ApiError(
-            'NOT_FOUND',
-            'No encuentro ese Gmail. Si eres hijo o hija, pide a tu padre o madre que añada tu Gmail primero.',
-        )
+        if expected == 'child':
+            raise ApiError('NOT_FOUND', 'No encuentro ese Gmail. Pide a tu padre o madre que añada tu Gmail primero.')
+        raise ApiError('NOT_FOUND', 'No encuentro ese Gmail. Si aún no tienes cuenta, créala con «Crear cuenta».')
+    if expected and acc.role != expected:
+        if expected == 'child':
+            raise ApiError('WRONG_ROLE', 'Ese Gmail es de padre o madre. Entra desde la pestaña «Padre / Madre».')
+        raise ApiError('WRONG_ROLE', 'Ese Gmail es de hijo o hija. Entra desde la pestaña «Hijo / Hija».')
     if acc.role == Account.ROLE_PARENT and acc.pin_hash:
         pin = p.get('pin').strip() if isinstance(p.get('pin'), str) else ''
         if not pin:

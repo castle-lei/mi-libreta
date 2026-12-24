@@ -258,9 +258,16 @@ console.log('\n2. La hija entra en otra pestaña (mismo navegador, otra sesión)
 
 const child = await openPage(ctx1);
 
-await step('entrar como nora@demo.com → ve sus 2 tareas de hoy, quién las puso y «de Papá»', async () => {
+await step('en la pestaña «Hijo / Hija» un Gmail de padre/madre no entra: avisa de que use «Padre / Madre»', async () => {
+  await child.getByRole('tab', { name: 'Hijo / Hija' }).click();
+  await child.getByLabel('Tu Gmail').fill('luis@demo.com');
+  await child.getByRole('button', { name: 'Entrar como hijo/hija', exact: true }).click();
+  await child.locator('.toast').filter({ hasText: 'Ese Gmail es de padre o madre' }).waitFor();
+});
+
+await step('entrar como nora@demo.com en «Hijo / Hija» → ve sus 2 tareas de hoy, quién las puso y «de Papá»', async () => {
   await child.getByLabel('Tu Gmail').fill('nora@demo.com');
-  await child.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await child.getByRole('button', { name: 'Entrar como hijo/hija', exact: true }).click();
   await child.getByRole('heading', { name: 'Tareas de Nora' }).waitFor();
   await child.getByText('Puestas por Papá · Luis').waitFor();
   assert((await child.locator('.task-row').count()) === 2, 'Nora debería ver 2 tareas');
@@ -323,26 +330,27 @@ await step('la hija deshace la tarea (pulsa la casilla marcada) → vuelve arrib
   await parent.locator('.sheet-count', { hasText: '0 de 3 hechas hoy' }).waitFor({ timeout: 6000 });
 });
 
-await step('cerrar sesión y volver a entrar como Luis pide la clave; con la clave buena entra', async () => {
+await step('cerrar sesión y volver a entrar como Luis en «Padre / Madre» pide la clave; con la clave buena entra', async () => {
   await parent.getByRole('button', { name: 'Cerrar sesión' }).click();
   await parent.getByRole('heading', { name: 'Mi Libreta' }).waitFor();
+  await parent.getByRole('tab', { name: 'Padre / Madre' }).waitFor();
   await parent.getByLabel('Tu Gmail').fill('luis@demo.com');
-  await parent.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await parent.getByLabel('Clave de padre/madre').waitFor();
+  await parent.getByRole('button', { name: 'Entrar como padre/madre', exact: true }).click();
+  await parent.locator('.toast').filter({ hasText: 'Esta cuenta tiene clave' }).waitFor();
 
-  await parent.getByLabel('Clave de padre/madre').fill('0000');
-  await parent.getByRole('button', { name: 'Entrar con clave' }).click();
+  await parent.getByLabel(/Clave de 4 números/).fill('0000');
+  await parent.getByRole('button', { name: 'Entrar como padre/madre', exact: true }).click();
   await parent.locator('.toast').filter({ hasText: 'La clave no es correcta' }).waitFor();
 
-  await parent.getByLabel('Clave de padre/madre').fill('1357');
-  await parent.getByRole('button', { name: 'Entrar con clave' }).click();
+  await parent.getByLabel(/Clave de 4 números/).fill('1357');
+  await parent.getByRole('button', { name: 'Entrar como padre/madre', exact: true }).click();
   await parent.getByRole('heading', { name: 'Tareas de Nora' }).waitFor();
 });
 
 await step('un Gmail que no existe da un mensaje claro', async () => {
   await parent.getByRole('button', { name: 'Cerrar sesión' }).click();
   await parent.getByLabel('Tu Gmail').fill('nadie@demo.com');
-  await parent.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await parent.getByRole('button', { name: 'Entrar como padre/madre', exact: true }).click();
   await parent.locator('.toast').filter({ hasText: 'No encuentro ese Gmail' }).waitFor();
 });
 
@@ -366,9 +374,10 @@ await step('cargar los datos de ejemplo y entrar como Ana (Mamá)', async () => 
 
 const c2 = await openPage(ctx2, { fakeTime: FAKE });
 
-await step('Lucía entra y ve el ejemplo: inglés con 1:20:00 restantes y la etiqueta «+1 h»', async () => {
+await step('Lucía entra en «Hijo / Hija» y ve el ejemplo: inglés con 1:20:00 restantes y la etiqueta «+1 h»', async () => {
+  await c2.getByRole('tab', { name: 'Hijo / Hija' }).click();
   await c2.getByLabel('Tu Gmail').fill('lucia@demo.com');
-  await c2.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await c2.getByRole('button', { name: 'Entrar como hijo/hija', exact: true }).click();
   await c2.getByRole('heading', { name: 'Tareas de Lucía' }).waitFor();
   await c2.getByText('Puestas por Mamá · Ana').waitFor();
   const eng = row(c2, '1 hora de inglés');
@@ -470,9 +479,10 @@ await step('en móvil se entra como Ana con los datos de ejemplo sin scroll hori
 const m2 = await openPage(ctx3);
 await m2.setViewportSize({ width: 390, height: 844 });
 
-await step('en móvil la hija ve su hoja, inicia el temporizador y no hay scroll horizontal', async () => {
+await step('en móvil la hija entra en «Hijo / Hija», ve su hoja, inicia el temporizador y no hay scroll horizontal', async () => {
+  await m2.getByRole('tab', { name: 'Hijo / Hija' }).click();
   await m2.getByLabel('Tu Gmail').fill('lucia@demo.com');
-  await m2.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await m2.getByRole('button', { name: 'Entrar como hijo/hija', exact: true }).click();
   await m2.getByRole('heading', { name: 'Tareas de Lucía' }).waitFor();
   await row(m2, 'Ordenar la habitación').getByRole('button', { name: 'Iniciar' }).click();
   await row(m2, 'Ordenar la habitación').getByRole('button', { name: 'Pausar' }).waitFor();

@@ -40,8 +40,9 @@ async function loginAsDemoParent(page) {
 }
 
 async function loginVia(childPage, gmail) {
+  await childPage.getByRole('tab', { name: 'Hijo / Hija' }).click();
   await childPage.getByLabel('Tu Gmail').fill(gmail);
-  await childPage.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await childPage.getByRole('button', { name: 'Entrar como hijo/hija', exact: true }).click();
   await childPage.getByRole('heading', { name: /Tareas de/ }).waitFor({ timeout: 8000 });
 }
 
@@ -50,6 +51,8 @@ async function loginVia(childPage, gmail) {
   const { ctx, page } = await newPage();
   await shot(page, '01-login-desktop');
   await shot(page, '01b-login-desktop-full', { fullPage: true });
+  await page.getByRole('tab', { name: 'Hijo / Hija' }).click();
+  await shot(page, '01c-login-hijo-desktop');
   await page.getByRole('tab', { name: 'Crear cuenta' }).click();
   await shot(page, '02-register-desktop');
   await ctx.close();

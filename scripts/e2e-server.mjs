@@ -122,9 +122,16 @@ try {
 
   const child = await openPage(childCtx);
 
-  await step('la hija entra con su Gmail, ve sus 2 tareas y «de Papá»', async () => {
+  await step('en «Hijo / Hija» un Gmail de padre/madre no entra (avisa de usar «Padre / Madre»)', async () => {
+    await child.getByRole('tab', { name: 'Hijo / Hija' }).click();
+    await child.getByLabel('Tu Gmail').fill(parentGmail);
+    await child.getByRole('button', { name: 'Entrar como hijo/hija', exact: true }).click();
+    await child.locator('.toast').filter({ hasText: 'Ese Gmail es de padre o madre' }).waitFor({ timeout: 10000 });
+  });
+
+  await step('la hija entra en «Hijo / Hija» con su Gmail, ve sus 2 tareas y «de Papá»', async () => {
     await child.getByLabel('Tu Gmail').fill(childGmail);
-    await child.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await child.getByRole('button', { name: 'Entrar como hijo/hija', exact: true }).click();
     await child.getByRole('heading', { name: `Tareas de ${childName}` }).waitFor({ timeout: 10000 });
     await child.getByText(`Puestas por Papá · ${parentName}`).waitFor({ timeout: 10000 });
     assert((await child.locator('.task-row').count()) === 2, 'debería ver 2 tareas');
@@ -182,17 +189,17 @@ try {
     await row(child, 'Leer un cuento corto').waitFor({ state: 'detached', timeout: 10000 });
   });
 
-  await step('cerrar sesión y volver a entrar pide la clave; con la buena entra y los datos siguen ahí', async () => {
+  await step('cerrar sesión y volver a entrar en «Padre / Madre» pide la clave; con la buena entra y los datos siguen ahí', async () => {
     await parent.getByRole('button', { name: 'Cerrar sesión' }).click();
     await parent.getByRole('heading', { name: 'Mi Libreta' }).waitFor();
     await parent.getByLabel('Tu Gmail').fill(parentGmail);
-    await parent.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await parent.getByLabel('Clave de padre/madre').waitFor();
-    await parent.getByLabel('Clave de padre/madre').fill('0000');
-    await parent.getByRole('button', { name: 'Entrar con clave' }).click();
+    await parent.getByRole('button', { name: 'Entrar como padre/madre', exact: true }).click();
+    await parent.locator('.toast').filter({ hasText: 'Esta cuenta tiene clave' }).waitFor();
+    await parent.getByLabel(/Clave de 4 números/).fill('0000');
+    await parent.getByRole('button', { name: 'Entrar como padre/madre', exact: true }).click();
     await parent.locator('.toast').filter({ hasText: 'La clave no es correcta' }).waitFor();
-    await parent.getByLabel('Clave de padre/madre').fill(PIN);
-    await parent.getByRole('button', { name: 'Entrar con clave' }).click();
+    await parent.getByLabel(/Clave de 4 números/).fill(PIN);
+    await parent.getByRole('button', { name: 'Entrar como padre/madre', exact: true }).click();
     await parent.getByRole('heading', { name: `Tareas de ${childName}` }).waitFor({ timeout: 10000 });
     await parent.locator('.sheet-count', { hasText: '1 de 2 hechas hoy' }).waitFor({ timeout: 10000 });
   });

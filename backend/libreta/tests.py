@@ -131,9 +131,11 @@ class EscenarioCompletoTests(TransactionTestCase):
         def login_bad() -> None:
             s.fails('login', {'gmail': 'nada'}, 'INVALID')
             res = s.fails('login', {'gmail': 'nadie@gmail.com'}, 'NOT_FOUND')
-            assert 'hijo o hija' in res.message
+            assert 'No encuentro ese Gmail' in res.message
+            res = s.fails('login', {'gmail': 'nadie@gmail.com', 'role': 'child'}, 'NOT_FOUND')
+            assert 'padre o madre' in res.message
 
-        self.check('login: Gmail con formato raro → INVALID; Gmail desconocido → NOT_FOUND', login_bad)
+        self.check('login: Gmail con formato raro → INVALID; Gmail desconocido → NOT_FOUND (con mensaje según el rol)', login_bad)
 
         def login_pin() -> None:
             s.fails('login', {'gmail': 'ana@gmail.com'}, 'PIN_REQUIRED')
@@ -165,6 +167,16 @@ class EscenarioCompletoTests(TransactionTestCase):
             assert child['hasPin'] is False
 
         self.check('addChild: Ana añade a Lucía (Hija) con Gmail en mayúsculas → se guarda en minúsculas', add_lucia)
+
+        def login_wrong_role() -> None:
+            res = s.fails('login', {'gmail': 'lucia@gmail.com', 'role': 'parent'}, 'WRONG_ROLE')
+            assert 'Hijo / Hija' in res.message
+            res = s.fails('login', {'gmail': 'ana@gmail.com', 'pin': '2468', 'role': 'child'}, 'WRONG_ROLE')
+            assert 'Padre / Madre' in res.message
+            s.ok('login', {'gmail': 'lucia@gmail.com', 'role': 'child'})
+            s.ok('login', {'gmail': 'ana@gmail.com', 'pin': '2468', 'role': 'parent'})
+
+        self.check('login: cada pestaña solo deja entrar a su rol (padre/madre o hijo/hija)', login_wrong_role)
 
         def add_mateo() -> None:
             res = s.ok('addChild', {'parentId': ids['ana'], 'name': 'Mateo', 'label': 'Hijo', 'gmail': 'mateo@gmail.com'})

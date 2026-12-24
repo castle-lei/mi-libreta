@@ -11,19 +11,18 @@ interface Props {
   onLogin: (account: Account) => void;
 }
 
-type Mode = 'login' | 'register';
+type Mode = 'parent' | 'child' | 'register';
 
 const GMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function LoginScreen({ onLogin }: Props) {
-  const [mode, setMode] = useState<Mode>('login');
+  const [mode, setMode] = useState<Mode>('parent');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Entrar
+  // Entrar (padre/madre o hijo/hija)
   const [gmail, setGmail] = useState('');
   const [pin, setPin] = useState('');
-  const [pinRequired, setPinRequired] = useState(false);
   const gmailRef = useRef<HTMLInputElement>(null);
   const pinRef = useRef<HTMLInputElement>(null);
 
@@ -37,11 +36,10 @@ export function LoginScreen({ onLogin }: Props) {
     if (busy) return;
     setMode(next);
     setError(null);
-    setPinRequired(false);
     setPin('');
   };
 
-  const handleLogin = async (ev: FormEvent) => {
+  const handleLogin = async (ev: FormEvent, role: 'parent' | 'child') => {
     ev.preventDefault();
     setError(null);
     if (!GMAIL_RE.test(gmail.trim())) {
@@ -54,22 +52,18 @@ export function LoginScreen({ onLogin }: Props) {
     try {
       const res = await callApi<{ account: Account }>('login', {
         gmail: gmail.trim(),
-        pin: pin.trim() || undefined,
+        pin: role === 'parent' ? pin.trim() || undefined : undefined,
+        role,
       });
       onLogin(res.account);
     } catch (e) {
       if (e instanceof ApiError && e.code === 'PIN_REQUIRED') {
-        setPinRequired(true);
-        setError(null);
+        setError(e.message);
         window.setTimeout(() => pinRef.current?.focus(), 60);
       } else if (e instanceof ApiError && e.code === 'WRONG_PIN') {
         setError(e.message);
         pinRef.current?.focus();
         pinRef.current?.select();
-      } else if (e instanceof ApiError && e.code === 'NOT_FOUND' && pinRequired) {
-        setPinRequired(false);
-        setPin('');
-        setError(e.message);
       } else {
         setError(e instanceof Error ? e.message : 'No se pudo entrar. Inténtalo de nuevo.');
       }
@@ -129,15 +123,24 @@ export function LoginScreen({ onLogin }: Props) {
       <main className="desk-stage auth-stage">
         <div className="auth-layout">
           <div className="sheet-column auth-column">
-            <div className="tabs-row auth-tabs" role="tablist" aria-label="Entrar o crear cuenta">
+            <div className="tabs-row auth-tabs" role="tablist" aria-label="Tipo de cuenta">
               <button
                 type="button"
                 role="tab"
-                aria-selected={mode === 'login'}
-                className={`sheet-tab ${mode === 'login' ? 'is-active' : ''}`}
-                onClick={() => switchMode('login')}
+                aria-selected={mode === 'parent'}
+                className={`sheet-tab ${mode === 'parent' ? 'is-active' : ''}`}
+                onClick={() => switchMode('parent')}
               >
-                Entrar
+                Padre / Madre
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'child'}
+                className={`sheet-tab ${mode === 'child' ? 'is-active' : ''}`}
+                onClick={() => switchMode('child')}
+              >
+                Hijo / Hija
               </button>
               <button
                 type="button"
@@ -151,15 +154,15 @@ export function LoginScreen({ onLogin }: Props) {
             </div>
 
             <NotebookSheet className="auth-sheet">
-              {mode === 'login' ? (
-                <form className="auth-form" onSubmit={handleLogin} noValidate>
+              {mode === 'parent' && (
+                <form className="auth-form" onSubmit={(ev) => handleLogin(ev, 'parent')} noValidate>
                   <div className="sheet-head auth-head">
                     <div className="sheet-line sheet-title-row">
                       <h1 className="sheet-title auth-logo">Mi Libreta</h1>
                       <span className="sheet-date">✏️</span>
                     </div>
                     <div className="sheet-line sheet-sub-row">
-                      <span className="sheet-hello">Las tareas de casa, apuntadas a mano.</span>
+                      <span className="sheet-hello">Entra como padre o madre.</span>
                     </div>
                   </div>
 
@@ -176,46 +179,42 @@ export function LoginScreen({ onLogin }: Props) {
                       autoComplete="email"
                       placeholder="nombre@gmail.com"
                       value={gmail}
-                      onChange={(e) => {
-                        setGmail(e.target.value);
-                        if (pinRequired) {
-                          setPinRequired(false);
-                          setPin('');
-                        }
-                      }}
+                      onChange={(e) => setGmail(e.target.value)}
                       disabled={busy}
                     />
                   </div>
 
-                  {pinRequired && (
-                    <div className="field-row">
-                      <label className="field-label" htmlFor="login-pin">
-                        Clave de padre/madre
-                      </label>
-                      <input
-                        id="login-pin"
-                        ref={pinRef}
-                        className="field-input field-input-pin"
-                        type="password"
-                        inputMode="numeric"
-                        autoComplete="off"
-                        maxLength={4}
-                        placeholder="••••"
-                        value={pin}
-                        onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                        disabled={busy}
-                      />
-                    </div>
-                  )}
+                  <div className="field-row">
+                    <label className="field-label" htmlFor="login-pin">
+                      Clave de 4 números <span className="field-optional">(si tienes)</span>
+                    </label>
+                    <input
+                      id="login-pin"
+                      ref={pinRef}
+                      className="field-input field-input-pin"
+                      type="password"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      maxLength={4}
+                      placeholder="••••"
+                      value={pin}
+                      onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      disabled={busy}
+                    />
+                  </div>
 
                   <div className="auth-actions">
                     <button type="submit" className="btn-ink btn-big" disabled={busy}>
-                      {busy ? 'Entrando…' : pinRequired ? 'Entrar con clave' : 'Entrar'}
+                      {busy ? 'Entrando…' : 'Entrar como padre/madre'}
                     </button>
                   </div>
 
                   <p className="auth-foot">
-                    ¿Eres hijo o hija? Entra con el Gmail que te puso tu padre o madre.
+                    ¿Eres hijo o hija?{' '}
+                    <button type="button" className="link-ink" onClick={() => switchMode('child')}>
+                      Entra desde «Hijo / Hija»
+                    </button>
+                    .
                     <br />
                     ¿Aún no tienes cuenta?{' '}
                     <button type="button" className="link-ink" onClick={() => switchMode('register')}>
@@ -224,7 +223,59 @@ export function LoginScreen({ onLogin }: Props) {
                     .
                   </p>
                 </form>
-              ) : (
+              )}
+
+              {mode === 'child' && (
+                <form className="auth-form" onSubmit={(ev) => handleLogin(ev, 'child')} noValidate>
+                  <div className="sheet-head auth-head">
+                    <div className="sheet-line sheet-title-row">
+                      <h1 className="sheet-title auth-logo">Mi Libreta</h1>
+                      <span className="sheet-date">✏️</span>
+                    </div>
+                    <div className="sheet-line sheet-sub-row">
+                      <span className="sheet-hello">Entra como hijo o hija.</span>
+                    </div>
+                  </div>
+
+                  <div className="field-row">
+                    <label className="field-label" htmlFor="login-gmail">
+                      Tu Gmail
+                    </label>
+                    <input
+                      id="login-gmail"
+                      ref={gmailRef}
+                      className="field-input"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      placeholder="nombre@gmail.com"
+                      value={gmail}
+                      onChange={(e) => setGmail(e.target.value)}
+                      disabled={busy}
+                    />
+                  </div>
+
+                  <div className="field-row" aria-hidden="true" />
+
+                  <div className="auth-actions">
+                    <button type="submit" className="btn-ink btn-big" disabled={busy}>
+                      {busy ? 'Entrando…' : 'Entrar como hijo/hija'}
+                    </button>
+                  </div>
+
+                  <p className="auth-foot">
+                    Entra con el Gmail que te puso tu padre o madre.
+                    <br />
+                    ¿Eres padre o madre?{' '}
+                    <button type="button" className="link-ink" onClick={() => switchMode('parent')}>
+                      Entra desde «Padre / Madre»
+                    </button>
+                    .
+                  </p>
+                </form>
+              )}
+
+              {mode === 'register' && (
                 <form className="auth-form" onSubmit={handleRegister} noValidate>
                   <div className="sheet-head auth-head">
                     <div className="sheet-line sheet-title-row">
@@ -317,7 +368,7 @@ export function LoginScreen({ onLogin }: Props) {
                     Con la clave, tu hijo o hija no podrá crear, editar ni borrar tareas desde tu perfil.
                     <br />
                     ¿Ya tienes cuenta?{' '}
-                    <button type="button" className="link-ink" onClick={() => switchMode('login')}>
+                    <button type="button" className="link-ink" onClick={() => switchMode('parent')}>
                       Entra aquí
                     </button>
                     .
@@ -351,8 +402,8 @@ export function LoginScreen({ onLogin }: Props) {
                   </li>
                 </ul>
                 <p className="sticky-text sticky-small">
-                  Truco: abre otra pestaña del navegador y entra con <code>lucia@demo.com</code> para ver a la vez
-                  la hoja de tu hija y tu panel de madre.
+                  Truco: abre otra pestaña del navegador y entra con <code>lucia@demo.com</code> en «Hijo / Hija» para
+                  ver a la vez la hoja de tu hija y tu panel de madre.
                 </p>
               </>
             ) : (
