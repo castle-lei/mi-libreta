@@ -2,8 +2,12 @@
 Configuración de Django para Mi Libreta (mini PC / red local).
 
 Variables de entorno opcionales:
-  MI_LIBRETA_DB        ruta del archivo SQLite (por defecto backend/data/db.sqlite3)
-  MI_LIBRETA_TZ        zona horaria IANA (por defecto Europe/Madrid)
+  MI_LIBRETA_DB_NAME      nombre de la base de datos PostgreSQL (por defecto mi_libreta)
+  MI_LIBRETA_DB_USER      usuario de PostgreSQL (por defecto mi_libreta)
+  MI_LIBRETA_DB_PASSWORD  contraseña de PostgreSQL (por defecto mi_libreta)
+  MI_LIBRETA_DB_HOST      servidor de PostgreSQL (por defecto 127.0.0.1)
+  MI_LIBRETA_DB_PORT      puerto de PostgreSQL (por defecto 5432)
+  MI_LIBRETA_TZ           zona horaria IANA (por defecto Europe/Madrid)
   MI_LIBRETA_DIST      carpeta con la web construida (por defecto ../dist)
   MI_LIBRETA_DEBUG     "1" para modo desarrollo de Django
   DJANGO_SECRET_KEY    clave secreta (si no se define, se usa una de desarrollo)
@@ -43,18 +47,19 @@ TEMPLATES = []
 WSGI_APPLICATION = 'milibreta.wsgi.application'
 ASGI_APPLICATION = 'milibreta.asgi.application'
 
-# ── Base de datos: SQLite (un solo archivo, fácil de copiar y respaldar) ──
-DATA_DIR = BASE_DIR / 'data'
-DATA_DIR.mkdir(parents=True, exist_ok=True)
-DB_PATH = Path(os.environ.get('MI_LIBRETA_DB', DATA_DIR / 'db.sqlite3'))
-
+# ── Base de datos: PostgreSQL ──
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': str(DB_PATH),
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': os.environ.get('MI_LIBRETA_DB_NAME', 'mi_libreta'),
+        'USER': os.environ.get('MI_LIBRETA_DB_USER', 'mi_libreta'),
+        'PASSWORD': os.environ.get('MI_LIBRETA_DB_PASSWORD', 'mi_libreta'),
+        'HOST': os.environ.get('MI_LIBRETA_DB_HOST', '127.0.0.1'),
+        'PORT': os.environ.get('MI_LIBRETA_DB_PORT', '5432'),
+        'CONN_MAX_AGE': 60,
         'OPTIONS': {
-            # Espera si otro dispositivo está escribiendo en ese instante.
-            'timeout': 20,
+            # Si PostgreSQL no está en marcha, avisa pronto en vez de colgarse.
+            'connect_timeout': 5,
         },
     }
 }

@@ -33,8 +33,11 @@ if (-not (Test-Path (Join-Path $root 'dist\index.html'))) {
   npm run build
 }
 
-Write-Host '· Preparando la base de datos…'
+Write-Host '· Preparando la base de datos (PostgreSQL)…'
 & $venvPython backend\manage.py migrate --noinput | Out-Null
+if ($LASTEXITCODE -ne 0) {
+  throw 'No se pudo conectar con PostgreSQL. Arranca PostgreSQL (por ejemplo: docker compose up -d db) o revisa las variables MI_LIBRETA_DB_*.'
+}
 
 $port = if ($env:MI_LIBRETA_PORT) { $env:MI_LIBRETA_PORT } else { '8000' }
 

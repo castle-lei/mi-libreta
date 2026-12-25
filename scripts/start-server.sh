@@ -26,8 +26,11 @@ if [ ! -f dist/index.html ]; then
   npm run build
 fi
 
-echo "· Preparando la base de datos…"
-.venv/bin/python backend/manage.py migrate --noinput >/dev/null
+echo "· Preparando la base de datos (PostgreSQL)…"
+if ! .venv/bin/python backend/manage.py migrate --noinput >/dev/null; then
+  echo "No se pudo conectar con PostgreSQL. Arranca PostgreSQL (por ejemplo: docker compose up -d db) o revisa las variables MI_LIBRETA_DB_*." >&2
+  exit 1
+fi
 
 PORT="${MI_LIBRETA_PORT:-8000}"
 

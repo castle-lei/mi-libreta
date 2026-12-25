@@ -20,12 +20,12 @@ lo que queda por hacer de lo que ya está hecho.
 - **Clave de 4 números** opcional para el padre/madre (evita que un hijo entre en su perfil y cambie tareas).
 - Funciona en móvil y en ordenador, y se puede **instalar como app** en la pantalla de inicio.
 
-**Arquitectura:** React + Vite (web) → **Django** (API Python) → **SQLite** (base de datos en un solo archivo).
+**Arquitectura:** React + Vite (web) → **Django** (API Python) → **PostgreSQL** (base de datos).
 Todo corre en una mini PC de la casa; los móviles entran por la wifi. No hace falta ninguna cuenta de Google
 ni servicio en la nube.
 
 ```
-Móvil / PC  ──(wifi)──▶  Mini PC: Django (Waitress) ──▶ backend/data/db.sqlite3
+Móvil / PC  ──(wifi)──▶  Mini PC: Django (Waitress) ──▶ PostgreSQL
                           └── sirve también la web construida (dist/)
 ```
 
@@ -36,6 +36,8 @@ Móvil / PC  ──(wifi)──▶  Mini PC: Django (Waitress) ──▶ backend
 Requisitos en la mini PC:
 
 - **Python 3.10 o superior** ([python.org](https://www.python.org/downloads/); en Windows marca *Add python.exe to PATH*).
+- **PostgreSQL 13 o superior** en marcha. Puedes instalarlo como servicio o, si tienes Docker, arrancarlo con
+  `docker compose up -d db` (crea la base de datos, el usuario y la contraseña por defecto: `mi_libreta`).
 - **Node.js 22 o superior** solo para construir la web la primera vez (o copia la carpeta `dist/` ya construida).
 
 ### La forma fácil
@@ -43,8 +45,8 @@ Requisitos en la mini PC:
 - **Windows:** doble clic en `scripts\start-server.bat` (o en PowerShell: `.\scripts\start-server.ps1`).
 - **Linux / macOS:** `chmod +x scripts/start-server.sh && ./scripts/start-server.sh`
 
-El script crea el entorno virtual `.venv`, instala Django/Waitress, construye la web si falta, prepara la base
-de datos y arranca el servidor. La primera vez tarda un poco; después es casi instantáneo.
+El script crea el entorno virtual `.venv`, instala Django/Waitress/psycopg, construye la web si falta, aplica las
+migraciones en PostgreSQL y arranca el servidor. La primera vez tarda un poco; después es casi instantáneo.
 
 Verás algo así:
 
@@ -60,12 +62,14 @@ Verás algo así:
 - La primera vez Windows preguntará por el cortafuegos: permite el acceso en **redes privadas**.
 - Para pararlo: `Ctrl + C` en la ventana.
 
-La base de datos es el archivo **`backend/data/db.sqlite3`**. Ahí quedan las cuentas y las tareas; no se
-borra al reiniciar.
+La base de datos está en **PostgreSQL** (por defecto `mi_libreta`, usuario `mi_libreta`, en `127.0.0.1:5432`).
+Ahí quedan las cuentas y las tareas; no se borra al reiniciar.
 
 ### A mano (si prefieres ver cada paso)
 
 ```bash
+# PostgreSQL tiene que estar en marcha (por ejemplo: docker compose up -d db)
+# y la base de datos y el usuario deben existir (ver variables más abajo).
 python -m venv .venv
 # Windows:  .venv\Scripts\python -m pip install -r backend\requirements.txt
 # Linux:    .venv/bin/python -m pip install -r backend\requirements.txt
@@ -94,7 +98,11 @@ cd backend
 | --- | --- | --- |
 | `MI_LIBRETA_PORT` | Puerto del servidor (solo la usan los scripts de arranque) | `8000` |
 | `MI_LIBRETA_TZ` | Zona horaria para el cambio de día (el arrastre ocurre a medianoche) | `Europe/Madrid` |
-| `MI_LIBRETA_DB` | Ruta del archivo SQLite | `backend/data/db.sqlite3` |
+| `MI_LIBRETA_DB_NAME` | Nombre de la base de datos PostgreSQL | `mi_libreta` |
+| `MI_LIBRETA_DB_USER` | Usuario de PostgreSQL | `mi_libreta` |
+| `MI_LIBRETA_DB_PASSWORD` | Contraseña de PostgreSQL | `mi_libreta` |
+| `MI_LIBRETA_DB_HOST` | Servidor de PostgreSQL | `127.0.0.1` |
+| `MI_LIBRETA_DB_PORT` | Puerto de PostgreSQL | `5432` |
 | `MI_LIBRETA_HOSTS` | Hosts permitidos, separados por comas | `*` (cualquiera de la red) |
 | `DJANGO_SECRET_KEY` | Clave interna de Django | una de desarrollo |
 | `MI_LIBRETA_DIST` | Carpeta de la web construida | `dist/` |
@@ -106,10 +114,16 @@ Ejemplo para Cuba: define `MI_LIBRETA_TZ=America/Havana` antes de arrancar (en P
 ### Copias de seguridad
 
 ```bash
-.venv\Scripts\python backend\manage.py respaldar     # crea backend/backups/milibreta-AAAAMMDD-HHMMSS.sqlite3
+.venv\Scripts\python backend\manage.py respaldar     # crea backend/backups/milibreta-AAAAMMDD-HHMMSS.json
 ```
 
-Para restaurar: para el servidor y sustituye `backend/data/db.sqlite3` por la copia.
+Para restaurar (sustituye los datos actuales):
+
+```bash
+.venv\Scripts\python backend\manage.py restaurar backend\backups\milibreta-AAAAMMDD-HHMMSS.json
+```
+
+También puedes usar `pg_dump` y `pg_restore`/`psql` como con cualquier PostgreSQL.
 
 ### Que arranque sola al encender la mini PC
 
@@ -191,8 +205,10 @@ Los días se cuentan según la zona horaria configurada (`MI_LIBRETA_TZ`).
 
 ## 3. Desarrollo y pruebas
 
-La app siempre usa el backend Django. Para desarrollar con recarga automática, arranca Django en el puerto
-8000 (por ejemplo `cd backend && ..\.venv\Scripts\python manage.py runserver 8000`) y en otra terminal:
+Necesitas **PostgreSQL en marcha** (`docker compose up -d db` o tu instalación local) con la base de datos y el
+usuario configurados (por defecto `mi_libreta` / `mi_libreta`). Para desarrollar con recarga automática, arranca
+Django en el puerto 8000 (por ejemplo `cd backend && ..\.venv\Scripts\python manage.py runserver 8000`) y en otra
+terminal:
 
 ```bash
 npm run dev            # web en http://localhost:5173 (proxy /api → Django en 8000)
@@ -206,7 +222,9 @@ npm run test:server    # recorrido en navegador contra el Django real en http://
 npm run screenshots    # capturas en screenshots/ contra un Django temporal con datos de ejemplo
 ```
 
-Para `npm run test:server` hace falta tener Django en marcha en el puerto 8000 (`npm run build` antes si has
+`npm run test:backend` usa la base de datos de pruebas de PostgreSQL (el usuario debe poder crear bases de
+datos). `npm run test:e2e` y `npm run screenshots` crean y borran una base de datos temporal en ese mismo
+PostgreSQL; `npm run test:server` usa el servidor Django real en el puerto 8000 (`npm run build` antes si has
 cambiado la web). Ese test crea cuentas con Gmails únicos, así que puedes repetirlo sin limpiar la base de
 datos. `npm run test:e2e` y `npm run test:server` abren Edge o Chrome (define `BROWSER_PATH` si tu navegador
 está en otro sitio).
@@ -219,16 +237,17 @@ usa `/api`, que es lo que sirve Django en la mini PC.
 ```
 backend/
   manage.py                    utilidades de Django
-  requirements.txt             Django, WhiteNoise y Waitress
-  milibreta/settings.py        configuración (SQLite, zona horaria, dist/)
+  requirements.txt             Django, psycopg (PostgreSQL), WhiteNoise y Waitress
+  milibreta/settings.py        configuración (PostgreSQL, zona horaria, dist/)
   milibreta/urls.py            /api y servicio de la web
   libreta/models.py            Account (padres e hijos) y Task (tareas)
   libreta/services.py          lógica: cuentas, claves, tareas, reloj, arrastre
   libreta/views.py             API JSON y página inicial
   libreta/middleware.py        CORS para la API
   libreta/tests.py             pruebas del escenario completo y de la API
-  libreta/management/commands/respaldar.py   copia de seguridad de SQLite
-  data/db.sqlite3              base de datos (se crea sola; ignorada en git)
+  libreta/management/commands/respaldar.py   copia de seguridad JSON con Django
+  libreta/management/commands/restaurar.py   restaura una copia JSON
+docker-compose.yml             PostgreSQL opcional con Docker
 
 src/
   config.ts                    API_URL (variable VITE_API_URL) y cadencia de sondeo
@@ -265,8 +284,8 @@ y al volver a la pestaña se actualiza al momento. La hora buena es la del servi
   solo impide que un hijo entre en su perfil desde la app, no cifra nada y se puede saltar llamando a la API
   directamente. Los Gmail se guardan **sin verificar**.
 - La clave de 4 números se guarda como hash SHA-256 (nunca en claro) en la columna `pin_hash`.
-- Los datos viven en **`backend/data/db.sqlite3`** en tu mini PC. Haz copias con `manage.py respaldar` y no
-  guardes información delicada.
+- Los datos viven en **PostgreSQL** (por defecto en la propia mini PC). Haz copias con `manage.py respaldar` o
+  `pg_dump` y no guardes información delicada.
 - Si algún día expones la app fuera de casa, usa una VPN (por ejemplo Tailscale o WireGuard) en lugar de
   abrir puertos.
 
@@ -277,12 +296,15 @@ y al volver a la pestaña se actualiza al momento. La hora buena es la del servi
 | Qué ves | Qué hacer |
 | --- | --- |
 | «No hay conexión con el servidor…» | La mini PC está apagada, cambió de IP o el servidor no está en marcha. Revisa la ventana de `start-server`. |
+| El servidor no arranca y dice «Connection refused» a PostgreSQL | PostgreSQL no está en marcha o los datos de conexión no coinciden. Arráncalo (`docker compose up -d db` o el servicio de PostgreSQL) y revisa `MI_LIBRETA_DB_*`. |
+| El puerto 5432 ya está ocupado por otro PostgreSQL | Usa otro puerto para Mi Libreta, por ejemplo `MI_LIBRETA_DB_PORT=5433`: defínelo antes de `docker compose up -d db` y también al arrancar el servidor. |
 | En el móvil no carga | ¿Misma wifi? ¿Usaste la IP de la mini PC y el puerto 8000? ¿El cortafuegos de Windows permite red privada? |
 | «Falta construir la web» (503) | No existe `dist/`. Ejecuta `npm run build` en la carpeta del proyecto y recarga. |
 | Las tareas cambian de día a una hora rara | Ajusta `MI_LIBRETA_TZ` (por ejemplo `America/Havana`) y reinicia el servidor. |
 | No suena la campanita | El navegador exige un toque previo en la pantalla (pulsa *Iniciar* o cualquier botón). En iPhone, quita el modo silencio. |
 | He olvidado la clave de padre/madre | Para el servidor y ejecuta `python backend/manage.py shell -c "from libreta.models import Account; Account.objects.filter(gmail='TU@gmail.com').update(pin_hash=None)"`. |
-| Quiero empezar de cero | Para el servidor, borra `backend/data/db.sqlite3` y vuelve a arrancar (se crea vacía). |
+| Quiero empezar de cero | Para el servidor y ejecuta `python backend/manage.py flush --noinput` (vacía todas las tablas). |
+| No puedo crear la base de datos de pruebas | El usuario de PostgreSQL necesita permiso `CREATEDB` (o ser superusuario). Con `docker compose` el usuario `mi_libreta` ya lo tiene. |
 | `npm run dev` dice que el puerto 5173 está ocupado | Ya hay otro Vite en marcha: ciérralo con `Ctrl + C` o usa `Get-NetTCPConnection -LocalPort 5173 -State Listen \| ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }`. |
 
 ---

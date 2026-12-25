@@ -1,5 +1,6 @@
-# Backend de Mi Libreta (Django + SQLite).
+# Backend de Mi Libreta (Django + PostgreSQL).
 # Compatible con Python 3.10 o superior.
 Django>=5.2,<6.0
+psycopg[binary]>=3.2,<4
 whitenoise>=6.8,<7
 waitress>=3.0,<4

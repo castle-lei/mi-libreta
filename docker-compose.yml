@@ -1,0 +1,17 @@
+# PostgreSQL para Mi Libreta (opcional, para arrancarlo con Docker).
+# Uso:  docker compose up -d db
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mi_libreta
+      POSTGRES_USER: mi_libreta
+      POSTGRES_PASSWORD: mi_libreta
+    ports:
+      - "${MI_LIBRETA_DB_PORT:-5432}:5432"
+    volumes:
+      - mi_libreta_pg:/var/lib/postgresql/data
+
+volumes:
+  mi_libreta_pg:

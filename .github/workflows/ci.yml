@@ -8,8 +8,28 @@ on:
 
 jobs:
   probar:
-    name: Backend Django y web
+    name: Backend Django (PostgreSQL) y web
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: mi_libreta
+          POSTGRES_USER: mi_libreta
+          POSTGRES_PASSWORD: mi_libreta
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mi_libreta -d mi_libreta"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      MI_LIBRETA_DB_NAME: mi_libreta
+      MI_LIBRETA_DB_USER: mi_libreta
+      MI_LIBRETA_DB_PASSWORD: mi_libreta
+      MI_LIBRETA_DB_HOST: 127.0.0.1
+      MI_LIBRETA_DB_PORT: 5432
     steps:
       - name: Descargar el código
         uses: actions/checkout@v4

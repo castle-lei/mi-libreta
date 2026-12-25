@@ -1,9 +1,10 @@
-// Arranca un servidor Django temporal (base de datos SQLite en una carpeta
-// temporal y un puerto libre) para las pruebas de navegador y las capturas.
+// Arranca un servidor Django temporal con una base de datos PostgreSQL
+// temporal (se crea y se borra sola) y un puerto libre, para las pruebas de
+// navegador y las capturas.
 import { spawn, spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -53,13 +54,59 @@ function freePort() {
   });
 }
 
+const pgConfig = {
+  host: process.env.MI_LIBRETA_DB_HOST || '127.0.0.1',
+  port: process.env.MI_LIBRETA_DB_PORT || '5432',
+  user: process.env.MI_LIBRETA_DB_USER || 'mi_libreta',
+  password: process.env.MI_LIBRETA_DB_PASSWORD || 'mi_libreta',
+};
+
+function pgAdmin(python, sql) {
+  const script = [
+    'import os, psycopg',
+    "with psycopg.connect(dbname='postgres', user=os.environ['LIBRETA_PG_USER'], password=os.environ['LIBRETA_PG_PASSWORD'], host=os.environ['LIBRETA_PG_HOST'], port=os.environ['LIBRETA_PG_PORT'], connect_timeout=5) as conn:",
+    '    conn.autocommit = True',
+    "    conn.execute(os.environ['LIBRETA_PG_SQL'])",
+  ].join('\n');
+  return spawnSync(python, ['-c', script], {
+    cwd: root,
+    env: {
+      ...process.env,
+      LIBRETA_PG_HOST: pgConfig.host,
+      LIBRETA_PG_PORT: pgConfig.port,
+      LIBRETA_PG_USER: pgConfig.user,
+      LIBRETA_PG_PASSWORD: pgConfig.password,
+      LIBRETA_PG_SQL: sql,
+    },
+    encoding: 'utf-8',
+  });
+}
+
+function createDatabase(python, name) {
+  const res = pgAdmin(python, `CREATE DATABASE "${name}"`);
+  if (res.status !== 0) {
+    console.error('\nNo se pudo conectar a PostgreSQL para crear la base de datos de prueba.');
+    console.error(`Comprueba que PostgreSQL esté en marcha en ${pgConfig.host}:${pgConfig.port} y que el usuario "${pgConfig.user}" pueda crear bases de datos.`);
+    if (res.stderr) console.error(res.stderr.trim());
+    process.exit(1);
+  }
+}
+
 export async function startDjangoServer() {
   const python = findPython();
   if (!python) process.exit(1);
 
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mi-libreta-'));
-  const db = path.join(tmpDir, 'db.sqlite3');
-  const env = { ...process.env, MI_LIBRETA_DB: db };
+  const dbName = `mi_libreta_test_${crypto.randomBytes(4).toString('hex')}`;
+  createDatabase(python, dbName);
+
+  const env = {
+    ...process.env,
+    MI_LIBRETA_DB_HOST: pgConfig.host,
+    MI_LIBRETA_DB_PORT: pgConfig.port,
+    MI_LIBRETA_DB_USER: pgConfig.user,
+    MI_LIBRETA_DB_PASSWORD: pgConfig.password,
+    MI_LIBRETA_DB_NAME: dbName,
+  };
 
   const migrate = spawnSync(python, ['backend/manage.py', 'migrate', '--noinput'], {
     cwd: root,
@@ -67,7 +114,7 @@ export async function startDjangoServer() {
     stdio: 'inherit',
   });
   if (migrate.status !== 0) {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    pgAdmin(python, `DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);
     process.exit(migrate.status ?? 1);
   }
 
@@ -97,7 +144,7 @@ export async function startDjangoServer() {
 
   if (!ready) {
     server.kill();
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    pgAdmin(python, `DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);
     throw new Error('El servidor Django de prueba no respondió a tiempo.');
   }
 
@@ -110,11 +157,7 @@ export async function startDjangoServer() {
         // ya estaba parado
       }
       await new Promise((r) => setTimeout(r, 400));
-      try {
-        fs.rmSync(tmpDir, { recursive: true, force: true });
-      } catch {
-        // sin permisos: queda en la carpeta temporal
-      }
+      pgAdmin(python, `DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);
     },
   };
 }
