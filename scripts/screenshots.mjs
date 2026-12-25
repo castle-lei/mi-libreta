@@ -4,7 +4,7 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 
-const BASE = process.argv[2] || 'http://localhost:8000/';
+const BASE = process.argv[2] || 'http://localhost:8010/';
 const OUT = 'screenshots';
 mkdirSync(OUT, { recursive: true });
 

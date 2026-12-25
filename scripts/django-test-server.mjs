@@ -56,7 +56,7 @@ function freePort() {
 
 const pgConfig = {
   host: process.env.MI_LIBRETA_DB_HOST || '127.0.0.1',
-  port: process.env.MI_LIBRETA_DB_PORT || '5432',
+  port: process.env.MI_LIBRETA_DB_PORT || '5433',
   user: process.env.MI_LIBRETA_DB_USER || 'mi_libreta',
   password: process.env.MI_LIBRETA_DB_PASSWORD || 'mi_libreta',
 };

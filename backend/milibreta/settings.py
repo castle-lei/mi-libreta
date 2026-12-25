@@ -6,7 +6,7 @@ Variables de entorno opcionales:
   MI_LIBRETA_DB_USER      usuario de PostgreSQL (por defecto mi_libreta)
   MI_LIBRETA_DB_PASSWORD  contraseña de PostgreSQL (por defecto mi_libreta)
   MI_LIBRETA_DB_HOST      servidor de PostgreSQL (por defecto 127.0.0.1)
-  MI_LIBRETA_DB_PORT      puerto de PostgreSQL (por defecto 5432)
+  MI_LIBRETA_DB_PORT      puerto de PostgreSQL (por defecto 5433)
   MI_LIBRETA_TZ           zona horaria IANA (por defecto Europe/Madrid)
   MI_LIBRETA_DIST      carpeta con la web construida (por defecto ../dist)
   MI_LIBRETA_DEBUG     "1" para modo desarrollo de Django
@@ -55,7 +55,7 @@ DATABASES = {
         'USER': os.environ.get('MI_LIBRETA_DB_USER', 'mi_libreta'),
         'PASSWORD': os.environ.get('MI_LIBRETA_DB_PASSWORD', 'mi_libreta'),
         'HOST': os.environ.get('MI_LIBRETA_DB_HOST', '127.0.0.1'),
-        'PORT': os.environ.get('MI_LIBRETA_DB_PORT', '5432'),
+        'PORT': os.environ.get('MI_LIBRETA_DB_PORT', '5433'),
         'CONN_MAX_AGE': 60,
         'OPTIONS': {
             # Si PostgreSQL no está en marcha, avisa pronto en vez de colgarse.

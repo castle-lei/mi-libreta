@@ -52,17 +52,17 @@ Verás algo así:
 
 ```
   Mi Libreta está en marcha:
-    En esta mini PC:  http://localhost:8000
-    Desde el móvil:   http://IP-DE-LA-MINI-PC:8000   (en la misma wifi)
+    En esta mini PC:  http://localhost:8010
+    Desde el móvil:   http://IP-DE-LA-MINI-PC:8010   (en la misma wifi)
 ```
 
-- En la mini PC: abre `http://localhost:8000`.
-- En el móvil u otro ordenador de la misma wifi: `http://IP-DE-LA-MINI-PC:8000`
+- En la mini PC: abre `http://localhost:8010`.
+- En el móvil u otro ordenador de la misma wifi: `http://IP-DE-LA-MINI-PC:8010`
   (la IP la ves con `ipconfig` en Windows o `ip addr` / `hostname -I` en Linux).
 - La primera vez Windows preguntará por el cortafuegos: permite el acceso en **redes privadas**.
 - Para pararlo: `Ctrl + C` en la ventana.
 
-La base de datos está en **PostgreSQL** (por defecto `mi_libreta`, usuario `mi_libreta`, en `127.0.0.1:5432`).
+La base de datos está en **PostgreSQL** (por defecto `mi_libreta`, usuario `mi_libreta`, en `127.0.0.1:5433`).
 Ahí quedan las cuentas y las tareas; no se borra al reiniciar.
 
 ### A mano (si prefieres ver cada paso)
@@ -78,31 +78,31 @@ npm run build
 # Windows:
 .venv\Scripts\python backend\manage.py migrate
 cd backend
-..\.venv\Scripts\waitress-serve --listen=0.0.0.0:8000 milibreta.wsgi:application
+..\.venv\Scripts\waitress-serve --listen=0.0.0.0:8010 milibreta.wsgi:application
 # Linux:
 .venv/bin/python backend/manage.py migrate
 cd backend
-../.venv/bin/waitress-serve --listen=0.0.0.0:8000 milibreta.wsgi:application
+../.venv/bin/waitress-serve --listen=0.0.0.0:8010 milibreta.wsgi:application
 ```
 
 Para probar el servidor con el recargado automático de Django (solo desarrollo):
 
 ```bash
 cd backend
-..\.venv\Scripts\python manage.py runserver 0.0.0.0:8000
+..\.venv\Scripts\python manage.py runserver 0.0.0.0:8010
 ```
 
 ### Configuración (variables de entorno, todas opcionales)
 
 | Variable | Para qué sirve | Por defecto |
 | --- | --- | --- |
-| `MI_LIBRETA_PORT` | Puerto del servidor (solo la usan los scripts de arranque) | `8000` |
+| `MI_LIBRETA_PORT` | Puerto del servidor (solo la usan los scripts de arranque) | `8010` |
 | `MI_LIBRETA_TZ` | Zona horaria para el cambio de día (el arrastre ocurre a medianoche) | `Europe/Madrid` |
 | `MI_LIBRETA_DB_NAME` | Nombre de la base de datos PostgreSQL | `mi_libreta` |
 | `MI_LIBRETA_DB_USER` | Usuario de PostgreSQL | `mi_libreta` |
 | `MI_LIBRETA_DB_PASSWORD` | Contraseña de PostgreSQL | `mi_libreta` |
 | `MI_LIBRETA_DB_HOST` | Servidor de PostgreSQL | `127.0.0.1` |
-| `MI_LIBRETA_DB_PORT` | Puerto de PostgreSQL | `5432` |
+| `MI_LIBRETA_DB_PORT` | Puerto de PostgreSQL | `5433` |
 | `MI_LIBRETA_HOSTS` | Hosts permitidos, separados por comas | `*` (cualquiera de la red) |
 | `DJANGO_SECRET_KEY` | Clave interna de Django | una de desarrollo |
 | `MI_LIBRETA_DIST` | Carpeta de la web construida | `dist/` |
@@ -207,29 +207,29 @@ Los días se cuentan según la zona horaria configurada (`MI_LIBRETA_TZ`).
 
 Necesitas **PostgreSQL en marcha** (`docker compose up -d db` o tu instalación local) con la base de datos y el
 usuario configurados (por defecto `mi_libreta` / `mi_libreta`). Para desarrollar con recarga automática, arranca
-Django en el puerto 8000 (por ejemplo `cd backend && ..\.venv\Scripts\python manage.py runserver 8000`) y en otra
+Django en el puerto 8010 (por ejemplo `cd backend && ..\.venv\Scripts\python manage.py runserver 8010`) y en otra
 terminal:
 
 ```bash
-npm run dev            # web en http://localhost:5173 (proxy /api → Django en 8000)
+npm run dev            # web en http://localhost:5173 (proxy /api → Django en 8010)
 npm run build          # comprueba tipos y construye dist/ para Django (API en /api)
-npm run preview        # sirve dist/ en http://localhost:4173 (con proxy /api → 8000)
+npm run preview        # sirve dist/ en http://localhost:4173 (con proxy /api → 8010)
 npm run typecheck      # solo comprobación de tipos
 
 npm run test:backend   # pruebas del backend Django (escenario completo + capa HTTP)
 npm run test:e2e       # recorrido completo en navegador real contra un Django temporal (se autogestiona)
-npm run test:server    # recorrido en navegador contra el Django real en http://localhost:8000
+npm run test:server    # recorrido en navegador contra el Django real en http://localhost:8010
 npm run screenshots    # capturas en screenshots/ contra un Django temporal con datos de ejemplo
 ```
 
 `npm run test:backend` usa la base de datos de pruebas de PostgreSQL (el usuario debe poder crear bases de
 datos). `npm run test:e2e` y `npm run screenshots` crean y borran una base de datos temporal en ese mismo
-PostgreSQL; `npm run test:server` usa el servidor Django real en el puerto 8000 (`npm run build` antes si has
+PostgreSQL; `npm run test:server` usa el servidor Django real en el puerto 8010 (`npm run build` antes si has
 cambiado la web). Ese test crea cuentas con Gmails únicos, así que puedes repetirlo sin limpiar la base de
 datos. `npm run test:e2e` y `npm run test:server` abren Edge o Chrome (define `BROWSER_PATH` si tu navegador
 está en otro sitio).
 
-`VITE_API_URL` permite apuntar la web a otro backend (por ejemplo `http://192.168.1.50:8000/api`); por defecto
+`VITE_API_URL` permite apuntar la web a otro backend (por ejemplo `http://192.168.1.50:8010/api`); por defecto
 usa `/api`, que es lo que sirve Django en la mini PC.
 
 ### Estructura
@@ -297,8 +297,8 @@ y al volver a la pestaña se actualiza al momento. La hora buena es la del servi
 | --- | --- |
 | «No hay conexión con el servidor…» | La mini PC está apagada, cambió de IP o el servidor no está en marcha. Revisa la ventana de `start-server`. |
 | El servidor no arranca y dice «Connection refused» a PostgreSQL | PostgreSQL no está en marcha o los datos de conexión no coinciden. Arráncalo (`docker compose up -d db` o el servicio de PostgreSQL) y revisa `MI_LIBRETA_DB_*`. |
-| El puerto 5432 ya está ocupado por otro PostgreSQL | Usa otro puerto para Mi Libreta, por ejemplo `MI_LIBRETA_DB_PORT=5433`: defínelo antes de `docker compose up -d db` y también al arrancar el servidor. |
-| En el móvil no carga | ¿Misma wifi? ¿Usaste la IP de la mini PC y el puerto 8000? ¿El cortafuegos de Windows permite red privada? |
+| El puerto 5433 ya está ocupado por otro PostgreSQL | Usa otro puerto para Mi Libreta, por ejemplo `MI_LIBRETA_DB_PORT=5434`: defínelo antes de `docker compose up -d db` y también al arrancar el servidor. |
+| En el móvil no carga | ¿Misma wifi? ¿Usaste la IP de la mini PC y el puerto 8010? ¿El cortafuegos de Windows permite red privada? |
 | «Falta construir la web» (503) | No existe `dist/`. Ejecuta `npm run build` en la carpeta del proyecto y recarga. |
 | Las tareas cambian de día a una hora rara | Ajusta `MI_LIBRETA_TZ` (por ejemplo `America/Havana`) y reinicia el servidor. |
 | No suena la campanita | El navegador exige un toque previo en la pantalla (pulsa *Iniciar* o cualquier botón). En iPhone, quita el modo silencio. |

@@ -1,16 +1,16 @@
-// Prueba de navegador contra el servidor Django de verdad (http://localhost:8000).
+// Prueba de navegador contra el servidor Django de verdad (http://localhost:8010).
 //
 // Uso:
 //   1. npm run build
 //   2. .venv\Scripts\python backend\manage.py migrate
-//   3. .venv\Scripts\waitress-serve --listen=127.0.0.1:8000 milibreta.wsgi:application   (desde backend/)
+//   3. .venv\Scripts\python backend\manage.py runserver 127.0.0.1:8010   (o waitress)
 //   4. npm run test:server
 //
 // Crea cuentas con Gmails únicos, así que se puede repetir sin limpiar la base de datos.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 
-const BASE = process.argv[2] || 'http://localhost:8000/';
+const BASE = process.argv[2] || 'http://localhost:8010/';
 
 function findBrowser() {
   const candidates = [

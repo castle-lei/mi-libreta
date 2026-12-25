@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Arranca Mi Libreta en la mini PC (Linux / macOS): prepara Python, construye
-# la web si hace falta, aplica las migraciones y levanta el servidor en el 8000.
+# la web si hace falta, aplica las migraciones y levanta el servidor en el 8010.
 #
 # Uso:  ./scripts/start-server.sh
 set -euo pipefail
@@ -32,7 +32,7 @@ if ! .venv/bin/python backend/manage.py migrate --noinput >/dev/null; then
   exit 1
 fi
 
-PORT="${MI_LIBRETA_PORT:-8000}"
+PORT="${MI_LIBRETA_PORT:-8010}"
 
 echo
 echo "  Mi Libreta está en marcha:"

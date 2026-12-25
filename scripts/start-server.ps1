@@ -1,5 +1,5 @@
 # Arranca Mi Libreta en la mini PC (Windows): prepara Python, construye la web
-# si hace falta, aplica las migraciones y levanta el servidor en el puerto 8000.
+# si hace falta, aplica las migraciones y levanta el servidor en el puerto 8010.
 #
 # Uso:  .\scripts\start-server.ps1      (o doble clic en scripts\start-server.bat)
 $ErrorActionPreference = 'Stop'
@@ -39,7 +39,7 @@ if ($LASTEXITCODE -ne 0) {
   throw 'No se pudo conectar con PostgreSQL. Arranca PostgreSQL (por ejemplo: docker compose up -d db) o revisa las variables MI_LIBRETA_DB_*.'
 }
 
-$port = if ($env:MI_LIBRETA_PORT) { $env:MI_LIBRETA_PORT } else { '8000' }
+$port = if ($env:MI_LIBRETA_PORT) { $env:MI_LIBRETA_PORT } else { '8010' }
 
 Write-Host ''
 Write-Host '  Mi Libreta está en marcha:'
