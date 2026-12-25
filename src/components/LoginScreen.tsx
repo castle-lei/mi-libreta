@@ -14,6 +14,7 @@ interface Props {
 type Mode = 'parent' | 'child' | 'register';
 
 const GMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const AUTH_LOGO = `${import.meta.env.BASE_URL}logo-192.png`;
 
 export function LoginScreen({ onLogin }: Props) {
   const [mode, setMode] = useState<Mode>('parent');
@@ -147,7 +148,7 @@ export function LoginScreen({ onLogin }: Props) {
                   <div className="sheet-head auth-head">
                     <div className="sheet-line sheet-title-row">
                       <h1 className="sheet-title auth-logo">Mi Libreta</h1>
-                      <span className="sheet-date">✏️</span>
+                      <span className="sheet-date auth-date"><img className="auth-logo-img" src={AUTH_LOGO} alt="" draggable={false} /></span>
                     </div>
                     <div className="sheet-line sheet-sub-row">
                       <span className="sheet-hello">Entra como padre o madre.</span>
@@ -218,7 +219,7 @@ export function LoginScreen({ onLogin }: Props) {
                   <div className="sheet-head auth-head">
                     <div className="sheet-line sheet-title-row">
                       <h1 className="sheet-title auth-logo">Mi Libreta</h1>
-                      <span className="sheet-date">✏️</span>
+                      <span className="sheet-date auth-date"><img className="auth-logo-img" src={AUTH_LOGO} alt="" draggable={false} /></span>
                     </div>
                     <div className="sheet-line sheet-sub-row">
                       <span className="sheet-hello">Entra como hijo o hija.</span>
@@ -268,7 +269,7 @@ export function LoginScreen({ onLogin }: Props) {
                   <div className="sheet-head auth-head">
                     <div className="sheet-line sheet-title-row">
                       <h1 className="sheet-title auth-logo">Crear cuenta</h1>
-                      <span className="sheet-date">✏️</span>
+                      <span className="sheet-date auth-date"><img className="auth-logo-img" src={AUTH_LOGO} alt="" draggable={false} /></span>
                     </div>
                     <div className="sheet-line sheet-sub-row">
                       <span className="sheet-hello">Para padre o madre. A tus hijos los añades después.</span>

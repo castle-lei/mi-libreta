@@ -14,6 +14,7 @@ import { DeskDecor } from './DeskDecor';
 import { DividerLine } from './DividerLine';
 import { PlusIcon } from './Icons';
 import { NotebookSheet } from './NotebookSheet';
+import { SketchProgress } from './SketchProgress';
 import { StickyTaskForm } from './StickyTaskForm';
 import { ParentTaskRow } from './TaskRows';
 import { TopBar } from './TopBar';
@@ -283,6 +284,8 @@ export function ParentApp({ account, onLogout }: { account: Account; onLogout: (
 
             {data && child && (
               <>
+                <SketchProgress done={done.length} total={totalToday} />
+
                 {pending.map((t) => (
                   <ParentTaskRow
                     key={t.id}

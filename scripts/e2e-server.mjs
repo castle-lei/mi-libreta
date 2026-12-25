@@ -85,6 +85,10 @@ try {
     assert(await parent.getByRole('tab', { name: 'Hijo / Hija' }).isVisible(), 'falta la pestaña Hijo / Hija');
     assert((await parent.getByText('Modo demostración').count()) === 0, 'no debería quedar nada del modo demo');
     assert((await parent.getByRole('button', { name: /Cargar ejemplo/ }).count()) === 0, 'no debería existir el botón de ejemplo');
+    assert(
+      await parent.locator('.auth-logo-img').evaluate((img) => img.complete && img.naturalWidth > 0),
+      'el logo no se ve en la pantalla de entrada',
+    );
   });
 
   await step('crear cuenta de padre/madre con clave de 4 números', async () => {
@@ -97,6 +101,10 @@ try {
     await parent.getByText('Aún no has añadido a ningún hijo o hija.').waitFor({ timeout: 10000 });
     assert((await parent.locator('.user-name').innerText()) === parentName, 'nombre incorrecto en la barra');
     assert((await parent.locator('.sync-pill').innerText()).includes('Al día'), 'debería indicar «Al día»');
+    assert(
+      await parent.locator('.brand-logo').evaluate((img) => img.complete && img.naturalWidth > 0),
+      'el logo no se ve en la barra superior',
+    );
   });
 
   await step('añadir hija y apuntar dos tareas (una con reloj de 15 min y otra sin reloj)', async () => {
@@ -131,6 +139,7 @@ try {
     await form.getByRole('button', { name: 'Apuntar tarea' }).click();
     await row(parent, 'Poner la mesa').waitFor({ timeout: 10000 });
     assert((await parent.locator('.sheet-count').innerText()) === '0 de 2 hechas hoy', 'contador inicial incorrecto');
+    await parent.locator('.sketch-card[data-done="0"][data-total="2"][data-keep="100"]').waitFor({ timeout: 10000 });
   });
 
   const child = await openPage(childCtx);
@@ -156,6 +165,12 @@ try {
     );
     await row(child, 'Recoger los juguetes').locator('.timer-mark').waitFor({ timeout: 5000 });
     await row(parent, 'Recoger los juguetes').locator('.timer-mark').waitFor({ timeout: 5000 });
+    await child.locator('.sketch-card[data-done="0"][data-total="2"][data-keep="100"]').waitFor({ timeout: 10000 });
+    assert(
+      await child.locator('.sketch-drawing').evaluate((img) => img.complete && img.naturalWidth > 0),
+      'el dibujo que se borra con las tareas no se ve',
+    );
+    assert(await child.locator('.brand-logo').isVisible(), 'falta el logo en la barra de la hija');
   });
 
   await step('la hija inicia el temporizador y la cuenta atrás corre; el padre lo ve «En curso»', async () => {
@@ -205,6 +220,8 @@ try {
     await parent.locator('.divider ~ .task-row.is-completed', { hasText: 'Poner la mesa' }).waitFor({ timeout: 10000 });
     await parent.locator('.sheet-count', { hasText: '1 de 3 hechas hoy' }).waitFor({ timeout: 10000 });
     await child.locator('.divider ~ .task-row.is-completed', { hasText: 'Poner la mesa' }).waitFor({ timeout: 10000 });
+    await child.locator('.sketch-card[data-done="1"][data-total="3"]').waitFor({ timeout: 10000 });
+    await parent.locator('.sketch-card[data-done="1"][data-total="3"]').waitFor({ timeout: 10000 });
   });
 
   await step('si el padre rechaza el aviso de «Leer un cuento», a la hija le vuelve a quedar pendiente', async () => {

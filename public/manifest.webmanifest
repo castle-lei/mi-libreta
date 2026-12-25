@@ -1,5 +1,5 @@
 {
-  "name": "Mi Libreta · Tareas en familia",
+  "name": "Mi Libreta — Tareas en familia",
   "short_name": "Mi Libreta",
   "description": "Las tareas de casa apuntadas a mano, con temporizador y sincronización entre dispositivos.",
   "lang": "es",
@@ -11,9 +11,15 @@
   "theme_color": "#6b4124",
   "icons": [
     {
-      "src": "./favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "./logo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any"
     }
   ]

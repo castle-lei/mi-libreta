@@ -78,7 +78,7 @@ STATIC_ROOT.mkdir(parents=True, exist_ok=True)
 
 DIST_DIR = Path(os.environ.get('MI_LIBRETA_DIST', PROJECT_ROOT / 'dist'))
 
-# WhiteNoise sirve los archivos de dist/ (assets/, favicon.svg, manifest...) en la raíz.
+# WhiteNoise sirve los archivos de dist/ (assets/, logo-*.png, manifest...) en la raíz.
 WHITENOISE_ROOT = str(DIST_DIR)
 WHITENOISE_INDEX_FILE = False
 WHITENOISE_AUTOREFRESH = DEBUG

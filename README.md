@@ -2,7 +2,8 @@
 
 Una libreta de tareas para casa con aspecto de **hoja de cuaderno sobre un escritorio de madera**:
 renglones negros, una línea azul de margen, letra manuscrita y una raya roja dibujada a mano que separa
-lo que queda por hacer de lo que ya está hecho.
+lo que queda por hacer de lo que ya está hecho. El logo es una libreta sonriente con sombrero de paja, y en
+cada hoja hay un dibujo a lápiz que la goma va borrando de abajo arriba con cada tarea que se completa.
 
 - **Padre/madre** (Papá o Mamá) crea su cuenta, añade a sus hijos con su Gmail y les apunta tareas.
 - **Hijo/hija** (Hijo o Hija) entra con el Gmail que le puso su padre o madre y ve sus tareas al instante,
@@ -165,6 +166,8 @@ La pantalla de entrada tiene **dos accesos separados**:
 
 - **Pestañas** arriba de la hoja: una por hijo/a (con el número de tareas pendientes, un ⏱ si tiene un
   reloj en marcha y un 🔔 si dice que ya hizo alguna tarea sin reloj) y **«+ Añadir hijo/a»**.
+- En la hoja, bajo el encabezado, está **el dibujo que se borra**: empieza entero y la goma lo va borrando
+  con cada tarea hecha hasta que, cuando están todas, queda «¡Dibujo borrado!».
 - **Nota amarilla** a la derecha (o encima, en el móvil): escribe la tarea, elige si tiene reloj
   (*Sin reloj*, 15 min, 30 min, 45 min, 1 h, 2 h o los minutos que quieras, hasta 720 = 12 h) y si es
   **Hoy** o **Mañana**. Pulsa **Apuntar tarea**.
@@ -184,6 +187,9 @@ La pantalla de entrada tiene **dos accesos separados**:
 ### Hijo / hija
 
 - Ve su hoja con las tareas de hoy. Cada una lleva **«de Mamá»** o **«de Papá»**.
+- Arriba de la hoja ve **el dibujo que se borra**: la goma avanza de abajo arriba según las tareas que se
+  van haciendo; si aún no hay tareas, el dibujo se queda entero; cuando están todas hechas, aparece
+  «¡Dibujo borrado!».
 - En las tareas **con reloj** no hay casilla: **Iniciar** → la cuenta atrás corre en tiempo real (aunque
   cierres la app o se bloquee el móvil: en el servidor queda la hora de inicio). **Pausar** guarda lo
   avanzado. **Seguir** continúa. La tarea **solo cuenta cuando la cuenta atrás llega a 0**: entonces suena

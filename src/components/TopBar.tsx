@@ -8,13 +8,13 @@ interface TopBarProps {
   onLogout: () => void;
 }
 
+const BRAND_LOGO = `${import.meta.env.BASE_URL}logo-192.png`;
+
 export function TopBar({ account, syncError, onLogout }: TopBarProps) {
   return (
     <header className="topbar">
       <div className="brand">
-        <span className="brand-mark" aria-hidden="true">
-          ✏️
-        </span>
+        <img className="brand-logo" src={BRAND_LOGO} alt="" draggable={false} />
         <span className="brand-name">Mi Libreta</span>
       </div>
 

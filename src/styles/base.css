@@ -272,11 +272,13 @@ input:focus-visible {
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 
-.brand-mark {
-  font-size: 27px;
-  line-height: 1;
-  transform: rotate(-14deg);
-  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+.brand-logo {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  flex-shrink: 0;
+  transform: rotate(-5deg);
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.4));
 }
 
 .brand-name {
@@ -1034,8 +1036,9 @@ input:focus-visible {
     font-size: 31px;
   }
 
-  .brand-mark {
-    font-size: 22px;
+  .brand-logo {
+    width: 38px;
+    height: 38px;
   }
 
   .sync-pill {

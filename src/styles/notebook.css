@@ -1040,6 +1040,155 @@
   font-size: 54px;
 }
 
+.auth-date {
+  transform: none;
+  padding-bottom: 0;
+  line-height: 0;
+}
+
+.auth-logo-img {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  display: block;
+  transform: rotate(3deg);
+  filter: drop-shadow(0 2px 2px rgba(70, 42, 12, 0.28));
+}
+
+/* ───────────────────────────── Dibujo que se borra con las tareas ───────────────────────────── */
+
+.sketch-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 176px;
+  padding: 6px 0 10px;
+}
+
+.sketch-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 0;
+}
+
+.sketch-kicker {
+  display: inline-block;
+  font-family: var(--font-note);
+  font-weight: 700;
+  font-size: 11.5px;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(31, 42, 85, 0.55);
+  margin-bottom: 5px;
+}
+
+.sketch-title {
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 0.95;
+  color: #1b2447;
+  transform: rotate(-1deg);
+  transform-origin: left center;
+  overflow-wrap: break-word;
+}
+
+.sketch-card.is-all-done .sketch-title {
+  color: #2b6a3a;
+}
+
+.sketch-sub {
+  margin-top: 7px;
+  max-width: 320px;
+  font-family: var(--font-note);
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: rgba(31, 42, 85, 0.72);
+}
+
+.sketch-meter {
+  position: relative;
+  width: min(230px, 100%);
+  height: 9px;
+  margin-top: 11px;
+  border-bottom: 2px dashed rgba(31, 42, 85, 0.3);
+  border-radius: 2px;
+}
+
+.sketch-meter-fill {
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  height: 6px;
+  max-width: 100%;
+  border-radius: 4px 6px 3px 5px;
+  background:
+    repeating-linear-gradient(115deg, rgba(184, 60, 46, 0.82) 0 5px, rgba(184, 60, 46, 0.52) 5px 8px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition: width 0.6s cubic-bezier(0.25, 0.8, 0.35, 1);
+}
+
+.sketch-art {
+  position: relative;
+  flex: 0 0 auto;
+  width: 172px;
+  height: 172px;
+  transform: rotate(2.2deg);
+}
+
+.sketch-ghost {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.13;
+  filter: grayscale(1) sepia(0.4);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sketch-visible {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--keep, 100%);
+  overflow: hidden;
+  pointer-events: none;
+  transition: height 0.65s cubic-bezier(0.25, 0.8, 0.35, 1);
+}
+
+.sketch-drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  opacity: 0.92;
+  filter: grayscale(1) sepia(0.28) contrast(1.02) brightness(1.07);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sketch-eraser {
+  position: absolute;
+  left: 50%;
+  top: var(--keep, 100%);
+  z-index: 2;
+  width: 60px;
+  height: 44px;
+  overflow: visible;
+  transform: translate(-50%, -58%) rotate(-15deg);
+  filter: drop-shadow(1px 3px 2px rgba(0, 0, 0, 0.28));
+  pointer-events: none;
+  transition: top 0.65s cubic-bezier(0.25, 0.8, 0.35, 1);
+}
+
 .field-row {
   height: calc(var(--line-h) * 2);
   display: flex;
@@ -1348,6 +1497,52 @@
     font-size: 22px;
   }
 
+  .sketch-card {
+    min-height: 126px;
+    gap: 10px;
+    padding: 2px 0 8px;
+  }
+
+  .sketch-art {
+    width: 122px;
+    height: 122px;
+  }
+
+  .sketch-eraser {
+    width: 46px;
+    height: 34px;
+  }
+
+  .sketch-kicker {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    margin-bottom: 3px;
+  }
+
+  .sketch-title {
+    font-size: 27px;
+  }
+
+  .sketch-sub {
+    margin-top: 5px;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .sketch-meter {
+    margin-top: 8px;
+    height: 8px;
+  }
+
+  .auth-date {
+    line-height: 0;
+  }
+
+  .auth-logo-img {
+    width: 48px;
+    height: 48px;
+  }
+
   .tabs-row {
     padding-left: 10px;
     padding-right: 6px;
@@ -1413,6 +1608,19 @@
   /* En pantallas muy estrechas, las tareas hechas solo muestran la hora */
   .task-row.is-completed .chip-soft {
     display: none;
+  }
+
+  .sketch-art {
+    width: 106px;
+    height: 106px;
+  }
+
+  .sketch-title {
+    font-size: 25px;
+  }
+
+  .sketch-sub {
+    font-size: 11.5px;
   }
 
   .holes {

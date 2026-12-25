@@ -11,6 +11,7 @@ import { useSync } from '../lib/useSync';
 import { DeskDecor } from './DeskDecor';
 import { DividerLine } from './DividerLine';
 import { NotebookSheet } from './NotebookSheet';
+import { SketchProgress } from './SketchProgress';
 import { ChildTaskRow } from './TaskRows';
 import { TopBar } from './TopBar';
 
@@ -189,6 +190,8 @@ export function ChildApp({ account, onLogout }: { account: Account; onLogout: ()
 
             {data && (
               <>
+                <SketchProgress done={done.length} total={tasks.length} />
+
                 {pending.map((t) => (
                   <ChildTaskRow
                     key={t.id}
