@@ -562,6 +562,22 @@ def action_complete(p: Payload, now: int, today: str) -> dict[str, Any]:
             task.updated_at = now
             task.save()
         return {'task': serialize_task(task)}
+    if task.base_minutes is not None:
+        # Con reloj: solo cuenta cuando la cuenta atrás ha llegado a cero.
+        target = target_seconds(task)
+        if task.timer_state == Task.TIMER_RUNNING and task.timer_started_at is not None:
+            remaining_before = target - task.done_seconds
+            elapsed = max(0.0, (now - task.timer_started_at) / 1000)
+            if elapsed < remaining_before:
+                raise ApiError('TIMER_NOT_FINISHED', 'El temporizador tiene que llegar a cero para que la tarea cuente.')
+            complete_task(task, task.timer_started_at + remaining_before * 1000)
+        else:
+            if target - task.done_seconds > 0:
+                raise ApiError('TIMER_NOT_FINISHED', 'El temporizador tiene que llegar a cero para que la tarea cuente.')
+            complete_task(task, now)
+        task.updated_at = now
+        task.save()
+        return {'task': serialize_task(task)}
     complete_task(task, now)
     task.updated_at = now
     task.save()

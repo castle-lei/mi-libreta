@@ -598,8 +598,20 @@ class EscenarioCompletoTests(TransactionTestCase):
         )
 
         def complete_timed() -> None:
+            # Sin terminar el reloj no cuenta, ni para la hija ni para la madre.
+            s.fails('complete', {'userId': ids['lucia'], 'taskId': self.eng['id']}, 'TIMER_NOT_FINISHED')
+            s.fails('complete', {'userId': ids['ana'], 'taskId': self.eng['id']}, 'TIMER_NOT_FINISHED')
+            started_at = self.now
+            start = s.ok('timer', {'userId': ids['lucia'], 'taskId': self.eng['id'], 'op': 'start'})
+            assert start['task']['timerState'] == 'running'
+            assert remaining(start['task'], self.now) == 8280
+            s.at(self.now + 60 * MIN)
+            s.fails('complete', {'userId': ids['lucia'], 'taskId': self.eng['id']}, 'TIMER_NOT_FINISHED')
+            s.at(started_at + 138 * MIN + 1000)
             done = s.ok('complete', {'userId': ids['lucia'], 'taskId': self.eng['id']})['task']
             assert done['completed'] is True and done['doneSeconds'] == 10800
+            assert done['completedAt'] == started_at + 138 * MIN
+            assert done['completedDay'] == DAY3
             assert done['timerState'] == 'paused' and done['timerStartedAt'] is None
             undone = s.ok('uncomplete', {'userId': ids['lucia'], 'taskId': self.eng['id']})['task']
             assert undone['completed'] is False and undone['doneSeconds'] == 0
@@ -607,7 +619,10 @@ class EscenarioCompletoTests(TransactionTestCase):
             assert undone['daysPending'] == 3
             self.eng = undone
 
-        self.check('marcar una tarea con reloj a mano la da por terminada; deshacer la deja a cero', complete_timed)
+        self.check(
+            'una tarea con reloj solo cuenta al terminar el temporizador; deshacerla la deja a cero',
+            complete_timed,
+        )
 
         def parent_marks() -> None:
             done = s.ok('complete', {'userId': ids['ana'], 'taskId': self.bed['id']})['task']
@@ -675,8 +690,11 @@ class EscenarioCompletoTests(TransactionTestCase):
         self.check('editar: título vacío o minutos inválidos → INVALID', edit_invalid)
 
         def undo_yesterday() -> None:
+            # «Leer» (30 min) empieza su reloj y solo cuenta al llegar a cero.
+            s.ok('timer', {'userId': ids['lucia'], 'taskId': self.tom['id'], 'op': 'start'})
+            s.at(self.now + 61 * MIN)
             done = s.ok('complete', {'userId': ids['lucia'], 'taskId': self.tom['id']})['task']
-            assert done['completedDay'] == DAY3
+            assert done['completed'] is True and done['completedDay'] == DAY3
             s.at(int(datetime(2026, 12, 27, 10, 0, 0, tzinfo=dt_timezone.utc).timestamp() * 1000))
             res = s.fails('uncomplete', {'userId': ids['lucia'], 'taskId': self.tom['id']}, 'INVALID')
             assert 'hechas hoy' in res.message
@@ -915,10 +933,22 @@ class ConfirmacionTests(TestCase):
 
     def test_tarea_con_reloj_no_pide_confirmacion(self) -> None:
         task = self.create('Inglés', 15)
-        res, _ = execute('complete', {'userId': self.child_id, 'taskId': task['id']}, T0)
-        self.assertTrue(res['task']['completed'])
-        self.assertFalse(res['task']['pendingConfirm'])
-        view, _ = execute('sync', {'userId': self.parent_id}, T0)
+        # Antes de terminar el reloj no cuenta, aunque lo intente la hija o el padre/madre.
+        for who in (self.child_id, self.parent_id):
+            with self.assertRaises(ApiError) as ctx:
+                execute('complete', {'userId': who, 'taskId': task['id']}, T0)
+            self.assertEqual(ctx.exception.code, 'TIMER_NOT_FINISHED')
+        res, _ = execute('timer', {'userId': self.child_id, 'taskId': task['id'], 'op': 'start'}, T0)
+        self.assertEqual(res['task']['timerState'], 'running')
+        mid, _ = execute('sync', {'userId': self.child_id}, T0 + 10 * MIN)
+        pending = next(t for t in mid['tasks'] if t['id'] == task['id'])
+        self.assertFalse(pending['completed'])
+        done, _ = execute('sync', {'userId': self.child_id}, T0 + 15 * MIN + 1000)
+        finished = next(t for t in done['tasks'] if t['id'] == task['id'])
+        self.assertTrue(finished['completed'])
+        self.assertEqual(finished['completedAt'], T0 + 15 * MIN)
+        self.assertFalse(finished['pendingConfirm'])
+        view, _ = execute('sync', {'userId': self.parent_id}, T0 + 15 * MIN + 1000)
         self.assertEqual(view['pendingConfirmations'], [])
 
     def test_poner_reloj_a_tarea_avisa_quita_la_confirmacion(self) -> None:

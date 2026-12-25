@@ -75,7 +75,22 @@ export function ChildTaskRow({ task, now, parent, busy, fresh, onToggle, onTimer
   return (
     <div className={`task-row ${timed ? 'is-timed' : ''}`}>
       <div className="task-line">
-        <Checkbox checked={false} onToggle={() => onToggle(task)} disabled={busy} label={`Marcar ${task.title} como hecha`} />
+        {timed ? (
+          <span
+            className="timer-mark"
+            title="Esta tarea solo cuenta cuando termina el temporizador"
+            aria-label="Solo cuenta cuando termina el temporizador"
+          >
+            ⏱
+          </span>
+        ) : (
+          <Checkbox
+            checked={false}
+            onToggle={() => onToggle(task)}
+            disabled={busy}
+            label={`Marcar ${task.title} como hecha`}
+          />
+        )}
         <span className="task-title" title={task.title}>
           {task.title}
         </span>
@@ -116,7 +131,11 @@ export function ChildTaskRow({ task, now, parent, busy, fresh, onToggle, onTimer
           <span className={`countdown ${running ? 'is-running' : ''}`} aria-label="Tiempo restante">
             {formatCountdown(remaining)}
           </span>
-          {running && <span className="timer-note">¡en marcha!</span>}
+          {running ? (
+            <span className="timer-note">¡en marcha!</span>
+          ) : (
+            <span className="timer-note">solo cuenta al llegar a 0</span>
+          )}
         </div>
       )}
     </div>
@@ -175,6 +194,17 @@ export function ParentTaskRow({ task, now, busy, scheduled, onToggle, onEdit, on
     mark = (
       <span className="confirm-mark" title="Esperando tu confirmación" aria-hidden="true">
         🔔
+      </span>
+    );
+  } else if (timed && !task.completed) {
+    // Con reloj no se marca a mano: solo cuenta al terminar el temporizador.
+    mark = (
+      <span
+        className="timer-mark"
+        title="Esta tarea solo cuenta cuando termina el temporizador"
+        aria-label="Solo cuenta cuando termina el temporizador"
+      >
+        ⏱
       </span>
     );
   } else {

@@ -170,23 +170,25 @@ La pantalla de entrada tiene **dos accesos separados**:
   **Hoy** o **Mañana**. Pulsa **Apuntar tarea**.
 - Cada tarea tiene un lápiz ✏️ para **editarla** y una papelera 🗑️ para **borrarla**.
 - Las tareas con reloj muestran si están *Sin empezar*, *En curso* o *En pausa*, cuánto queda y cuánto es
-  el objetivo total de hoy (`de 2 h`).
+  el objetivo total de hoy (`de 2 h`). **No se marcan a mano**: solo cuentan cuando el temporizador llega a
+  cero (entonces pasan a hechas solas con la etiqueta `⏱ sola`). Si ya están hechas puedes deshacerlas.
 - Cuando un hijo/a marca una tarea **sin reloj**, no pasa a hecha: te salta un **aviso amarillo con 🔔**
   («Lucía dice que ya hizo «Hacer la cama»») y suena la campanita. Desde el aviso, o desde la propia tarea
   (marcada con 🔔 *dice que ya está hecha*), puedes **✓ Confirmar** (pasa a hecha con la hora) o
   **No la hizo** (vuelve a quedar pendiente). El aviso caduca al día siguiente.
 - Las tareas programadas para mañana aparecen con 🗓 y sin casilla hasta que llega su día.
 - Abajo, **«Ver días anteriores»** despliega lo que se terminó en días pasados (las 30 más recientes).
-- Puedes marcar/deshacer tareas hechas hoy tú mismo (útil si tu hijo/a lo hizo sin la app).
+- Puedes marcar/deshacer a mano las tareas **sin reloj** hechas hoy (útil si tu hijo/a lo hizo sin la app). Las
+  que tienen reloj no se pueden marcar antes de tiempo: hay que dejar que el temporizador termine.
 
 ### Hijo / hija
 
 - Ve su hoja con las tareas de hoy. Cada una lleva **«de Mamá»** o **«de Papá»**.
-- En las tareas **con reloj**: **Iniciar** → la cuenta atrás corre en tiempo real (aunque cierres la app o se
-  bloquee el móvil: en el servidor queda la hora de inicio). **Pausar** guarda lo avanzado. **Seguir** continúa.
-  Al llegar a 0 suena la campanita y la tarea **se coloca sola** abajo, en «hechas», con la etiqueta `⏱ sola`
-  y un brillo breve. La campanita necesita que hayas tocado antes la pantalla (los navegadores no dejan sonar
-  audio sin un toque previo).
+- En las tareas **con reloj** no hay casilla: **Iniciar** → la cuenta atrás corre en tiempo real (aunque
+  cierres la app o se bloquee el móvil: en el servidor queda la hora de inicio). **Pausar** guarda lo
+  avanzado. **Seguir** continúa. La tarea **solo cuenta cuando la cuenta atrás llega a 0**: entonces suena
+  la campanita y se coloca sola abajo, en «hechas», con la etiqueta `⏱ sola` y un brillo breve. La campanita
+  necesita que hayas tocado antes la pantalla (los navegadores no dejan sonar audio sin un toque previo).
 - En las tareas **sin reloj**, tocar la casilla **avisa** a tu padre/madre de que ya la hiciste: queda con
   «🔔 Esperando a Papá» (o Mamá). Cuando tu padre/madre lo confirma, pasa a hecha con la hora; si dice que
   no, vuelve a quedar pendiente. Si te equivocaste al avisar, toca otra vez la casilla para retirar el aviso.
@@ -203,6 +205,7 @@ La pantalla de entrada tiene **dos accesos separados**:
 | Tarea con reloj a medias | Se conserva lo hecho. 60 min con 40 min hechos → mañana objetivo **2 h**, restante **1 h 20 min**. |
 | Reloj en marcha a medianoche | Se pausa, se guarda lo avanzado hasta las 00:00 y el resto se suma al día siguiente. |
 | Reloj en marcha y se acaba el tiempo | Se marca hecha en el momento exacto en que llegó a 0, aunque nadie tuviera la app abierta. |
+| Intentar marcar a mano una tarea con reloj | No se puede: sigue pendiente hasta que su temporizador llega a 0 (`TIMER_NOT_FINISHED`). |
 | Tarea hecha | No se arrastra. Hoy se ve tachada; mañana pasa al historial del padre/madre. |
 | Deshacer una tarea con reloj | Vuelve con el objetivo completo (0 hechos), lista para empezar de nuevo. |
 | Tarea sin reloj avisada y sin confirmar | El aviso caduca: la tarea vuelve a hoy como pendiente normal (`de ayer`). |
@@ -279,7 +282,9 @@ Todas las acciones son `POST /api` con JSON `{ "action": "...", ...datos }`. Res
 `GET /api` devuelve el estado del servicio. Acciones: `login`, `registerParent`, `addChild`, `sync`,
 `createTask`, `updateTask`, `deleteTask`, `timer`, `complete`, `uncomplete`, `confirmTask`, `rejectTask`.
 `login` acepta `role`
-(`"parent"` o `"child"`) para rechazar con `WRONG_ROLE` una cuenta del rol contrario.
+(`"parent"` o `"child"`) para rechazar con `WRONG_ROLE` una cuenta del rol contrario. En una tarea con reloj,
+`complete` solo se acepta cuando la cuenta atrás ya llegó a cero; antes responde `TIMER_NOT_FINISHED` (aunque
+lo intente el padre o la madre).
 
 La web pregunta cada 2,5 s (`POLL_MS` en `src/config.ts`); las pestañas en segundo plano no preguntan
 y al volver a la pestaña se actualiza al momento. La hora buena es la del servidor, no la del móvil.

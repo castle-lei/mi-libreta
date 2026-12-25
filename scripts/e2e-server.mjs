@@ -150,6 +150,12 @@ try {
     assert((await child.locator('.task-row').count()) === 2, 'debería ver 2 tareas');
     assert((await child.locator('.task-tag').allInnerTexts()).every((t) => t.trim() === 'de Papá'), 'etiqueta incorrecta');
     assert((await countdownOf(child, 'Recoger los juguetes').innerText()) === '15:00', 'cuenta atrás inicial incorrecta');
+    assert(
+      (await row(child, 'Recoger los juguetes').getByRole('checkbox').count()) === 0,
+      'una tarea con reloj no debe tener casilla para marcarla a mano',
+    );
+    await row(child, 'Recoger los juguetes').locator('.timer-mark').waitFor({ timeout: 5000 });
+    await row(parent, 'Recoger los juguetes').locator('.timer-mark').waitFor({ timeout: 5000 });
   });
 
   await step('la hija inicia el temporizador y la cuenta atrás corre; el padre lo ve «En curso»', async () => {

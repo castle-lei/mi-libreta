@@ -58,6 +58,26 @@
   transition: opacity 0.15s;
 }
 
+/* Cinta washi en la esquina superior derecha de la hoja */
+.notebook::before {
+  content: '';
+  position: absolute;
+  top: -11px;
+  right: 18px;
+  z-index: 3;
+  width: 86px;
+  height: 23px;
+  background:
+    repeating-linear-gradient(45deg, rgba(88, 146, 224, 0.55) 0 7px, rgba(255, 250, 235, 0.74) 7px 14px);
+  border-left: 2px dotted rgba(0, 0, 0, 0.1);
+  border-right: 2px dotted rgba(0, 0, 0, 0.1);
+  border-radius: 1px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.26);
+  opacity: 0.93;
+  transform: rotate(2.5deg);
+  pointer-events: none;
+}
+
 /* Grano sutil del papel */
 .notebook::after {
   content: '';
@@ -100,6 +120,35 @@
     inset 0 2px 3px rgba(0, 0, 0, 0.75),
     inset 0 -1px 1px rgba(255, 255, 255, 0.12),
     0 1.5px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Marcapáginas rojo asomando por abajo */
+.ribbon {
+  position: absolute;
+  left: 46%;
+  bottom: -23px;
+  z-index: 1;
+  width: 22px;
+  height: 30px;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.18), transparent 40%, rgba(0, 0, 0, 0.16)),
+    linear-gradient(180deg, #c84a43 0%, #b1332e 55%, #932220 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
+  border-radius: 2px 2px 0 0;
+  box-shadow: 0 4px 5px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+/* Garabato de estrellitas en la esquina inferior */
+.page-doodle {
+  position: absolute;
+  right: 44px;
+  bottom: 7px;
+  z-index: 1;
+  width: 46px;
+  height: 32px;
+  color: rgba(31, 42, 85, 0.3);
+  pointer-events: none;
 }
 
 /* Esquina doblada */
@@ -370,6 +419,20 @@
 .checkbox:disabled {
   cursor: default;
   opacity: 0.7;
+}
+
+/* Marca de las tareas con reloj: no se marcan a mano, solo al terminar */
+.timer-mark {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+  line-height: 1;
+  color: rgba(31, 42, 85, 0.72);
+  opacity: 0.85;
+  user-select: none;
 }
 
 /* Línea del temporizador */
@@ -1184,6 +1247,12 @@
   .checkbox {
     width: 28px;
     height: 28px;
+  }
+
+  .timer-mark {
+    width: 28px;
+    height: 28px;
+    font-size: 19px;
   }
 
   .timer-line,
