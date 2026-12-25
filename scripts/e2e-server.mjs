@@ -68,8 +68,8 @@ const row = (page, text) => page.locator('.task-row', { hasText: text });
 const countdownOf = (page, text) => row(page, text).locator('.countdown').first();
 
 const stamp = Date.now().toString(36);
-const parentGmail = `papa-${stamp}@demo.com`;
-const childGmail = `hija-${stamp}@demo.com`;
+const parentGmail = `papa-${stamp}@casa.com`;
+const childGmail = `hija-${stamp}@casa.com`;
 const parentName = 'Prueba' + stamp.slice(-3);
 const childName = 'Nora' + stamp.slice(-2);
 const PIN = '1357';
@@ -79,9 +79,12 @@ try {
 
   const parent = await openPage(parentCtx);
 
-  await step('la pantalla de entrada dice «Ya está conectado» (no es modo demo)', async () => {
-    await parent.getByRole('heading', { name: 'Ya está conectado' }).waitFor({ timeout: 10000 });
-    assert((await parent.getByRole('heading', { name: 'Modo demostración' }).count()) === 0, 'no debería estar en modo demo');
+  await step('la pantalla de entrada muestra «Cómo funciona» y los dos accesos separados (Padre / Madre e Hijo / Hija)', async () => {
+    await parent.getByRole('heading', { name: 'Cómo funciona' }).waitFor({ timeout: 10000 });
+    assert(await parent.getByRole('tab', { name: 'Padre / Madre' }).isVisible(), 'falta la pestaña Padre / Madre');
+    assert(await parent.getByRole('tab', { name: 'Hijo / Hija' }).isVisible(), 'falta la pestaña Hijo / Hija');
+    assert((await parent.getByText('Modo demostración').count()) === 0, 'no debería quedar nada del modo demo');
+    assert((await parent.getByRole('button', { name: /Cargar ejemplo/ }).count()) === 0, 'no debería existir el botón de ejemplo');
   });
 
   await step('crear cuenta de padre/madre con clave de 4 números', async () => {
@@ -93,7 +96,7 @@ try {
     await parent.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
     await parent.getByText('Aún no has añadido a ningún hijo o hija.').waitFor({ timeout: 10000 });
     assert((await parent.locator('.user-name').innerText()) === parentName, 'nombre incorrecto en la barra');
-    assert((await parent.locator('.demo-flag').count()) === 0, 'no debería mostrar «modo demo»');
+    assert((await parent.locator('.sync-pill').innerText()).includes('Al día'), 'debería indicar «Al día»');
   });
 
   await step('añadir hija y apuntar dos tareas (una con reloj de 15 min y otra sin reloj)', async () => {

@@ -1,22 +1,18 @@
-import { IS_DEMO, POLL_DEMO_MS, POLL_REMOTE_MS } from '../config';
+import { POLL_MS } from '../config';
 import { setServerNow } from './clock';
-import { mockCall } from './mockBackend';
 import { ApiError, remoteCall } from './remoteBackend';
 
-export { ApiError };
-
-export const IS_DEMO_MODE = IS_DEMO;
-export const POLL_MS = IS_DEMO ? POLL_DEMO_MS : POLL_REMOTE_MS;
+export { ApiError, POLL_MS };
 
 /**
- * Punto único de comunicación con el backend (Django o demo local).
+ * Punto único de comunicación con el backend Django.
  * Devuelve los datos si todo va bien; lanza ApiError con un mensaje en español.
  */
 export async function callApi<T = Record<string, unknown>>(
   action: string,
   payload: Record<string, unknown> = {},
 ): Promise<T & { now: number }> {
-  const raw = IS_DEMO ? await mockCall(action, payload) : await remoteCall(action, payload);
+  const raw = await remoteCall(action, payload);
   const now = typeof raw.now === 'number' ? raw.now : Date.now();
   setServerNow(now);
   if (raw.ok !== true) {

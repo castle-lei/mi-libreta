@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ApiError, IS_DEMO_MODE, callApi } from '../lib/api';
+import { ApiError, callApi } from '../lib/api';
 import { PARENT_LABELS } from '../lib/labels';
-import { DEMO_INFO } from '../lib/mockBackend';
 import { primeAudio } from '../lib/sound';
 import type { Account, ParentLabel } from '../lib/types';
 import { NotebookSheet } from './NotebookSheet';
@@ -101,19 +100,6 @@ export function LoginScreen({ onLogin }: Props) {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo crear la cuenta. Inténtalo de nuevo.');
     } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleDemo = async () => {
-    setError(null);
-    setBusy(true);
-    try {
-      await callApi('seedDemo', {});
-      const res = await callApi<{ account: Account }>('login', { gmail: DEMO_INFO.parent.gmail });
-      onLogin(res.account);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo cargar la demo.');
       setBusy(false);
     }
   };
@@ -380,49 +366,19 @@ export function LoginScreen({ onLogin }: Props) {
 
           <aside className="sticky auth-note">
             <span className="sticky-tape" aria-hidden="true" />
-            {IS_DEMO_MODE ? (
-              <>
-                <h2 className="sticky-title">Modo demostración</h2>
-                <p className="sticky-text">
-                  El servidor aún no está conectado, así que las cuentas y las tareas se guardan <strong>solo en este
-                  navegador</strong>. Puedes crear tus propias cuentas o probar con datos de ejemplo:
-                </p>
-                <button type="button" className="sticky-btn" onClick={handleDemo} disabled={busy}>
-                  {busy ? 'Cargando…' : 'Cargar ejemplo y entrar como Ana (Mamá)'}
-                </button>
-                <ul className="demo-list">
-                  <li>
-                    <code>{DEMO_INFO.parent.gmail}</code> · Ana (Mamá)
-                  </li>
-                  <li>
-                    <code>{DEMO_INFO.child1.gmail}</code> · Lucía (Hija)
-                  </li>
-                  <li>
-                    <code>{DEMO_INFO.child2.gmail}</code> · Mateo (Hijo)
-                  </li>
-                </ul>
-                <p className="sticky-text sticky-small">
-                  Truco: abre otra pestaña del navegador y entra con <code>lucia@demo.com</code> en «Hijo / Hija» para
-                  ver a la vez la hoja de tu hija y tu panel de madre.
-                </p>
-              </>
-            ) : (
-              <>
-                <h2 className="sticky-title">Ya está conectado</h2>
-                <p className="sticky-text">
-                  Las cuentas y las tareas se guardan en la base de datos de tu servidor y se sincronizan entre
-                  dispositivos al instante.
-                </p>
-                <p className="sticky-text">
-                  <strong>Padre o madre:</strong> crea tu cuenta y añade a tus hijos con su Gmail.
-                  <br />
-                  <strong>Hijo o hija:</strong> entra con el Gmail que te puso tu padre o madre.
-                </p>
-                <p className="sticky-text sticky-small">
-                  ¿Eres hijo o hija y todavía no puedes entrar? Pide a tu padre o madre que añada tu Gmail.
-                </p>
-              </>
-            )}
+            <h2 className="sticky-title">Cómo funciona</h2>
+            <p className="sticky-text">
+              Las cuentas y las tareas se guardan en la base de datos de tu servidor y se sincronizan entre
+              dispositivos al instante.
+            </p>
+            <p className="sticky-text">
+              <strong>Padre o madre:</strong> crea tu cuenta y añade a tus hijos con su Gmail.
+              <br />
+              <strong>Hijo o hija:</strong> entra con el Gmail que te puso tu padre o madre.
+            </p>
+            <p className="sticky-text sticky-small">
+              ¿Eres hijo o hija y todavía no puedes entrar? Pide a tu padre o madre que añada tu Gmail.
+            </p>
           </aside>
         </div>
       </main>

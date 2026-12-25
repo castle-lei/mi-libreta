@@ -7,6 +7,7 @@ lo que queda por hacer de lo que ya está hecho.
 - **Padre/madre** (Papá o Mamá) crea su cuenta, añade a sus hijos con su Gmail y les apunta tareas.
 - **Hijo/hija** (Hijo o Hija) entra con el Gmail que le puso su padre o madre y ve sus tareas al instante,
   con la etiqueta **«de Mamá»** o **«de Papá»**.
+- **Dos accesos separados** en la pantalla de entrada: uno para **Padre / Madre** y otro para **Hijo / Hija**.
 - **Varios hijos** a la vez, cada uno con su pestaña en la libreta del padre/madre.
 - **Temporizador** real: «1 hora de inglés», «20 min de ordenar»… El hijo pulsa *Iniciar* / *Pausar*;
   al llegar a 0 suena una **campanita** y la tarea se marca hecha sola y cae por debajo de la raya.
@@ -30,33 +31,7 @@ Móvil / PC  ──(wifi)──▶  Mini PC: Django (Waitress) ──▶ backend
 
 ---
 
-## 1. Pruébala ahora mismo (modo demo, sin servidor)
-
-Necesitas [Node.js](https://nodejs.org) 20.19+ (mejor 22 o 24).
-
-```bash
-npm install
-npm run dev
-```
-
-Abre `http://localhost:5173`. Sin backend, la app arranca en **modo demo**: todo funciona, pero las cuentas y
-las tareas se guardan **solo en ese navegador**.
-
-Pulsa **«Cargar ejemplo y entrar como Ana (Mamá)»** y prueba con estas cuentas:
-
-| Gmail | Quién es | Clave |
-| --- | --- | --- |
-| `ana@demo.com` | Ana (Mamá) | — |
-| `lucia@demo.com` | Lucía (Hija) | — |
-| `mateo@demo.com` | Mateo (Hijo) | — |
-
-> **Truco:** en modo demo la sesión va por pestaña. Abre otra pestaña del navegador, elige **Hijo / Hija** y entra
-> con `lucia@demo.com`: verás a la vez la hoja de Lucía y el panel de Ana, y lo que marque una aparece en la otra
-> en menos de un segundo.
-
----
-
-## 2. Arrancarla en la mini PC (modo real, con base de datos)
+## 1. Arrancarla en la mini PC
 
 Requisitos en la mini PC:
 
@@ -93,7 +68,7 @@ borra al reiniciar.
 ```bash
 python -m venv .venv
 # Windows:  .venv\Scripts\python -m pip install -r backend\requirements.txt
-# Linux:    .venv/bin/python -m pip install -r backend/requirements.txt
+# Linux:    .venv/bin/python -m pip install -r backend\requirements.txt
 npm ci
 npm run build
 # Windows:
@@ -161,7 +136,7 @@ Para restaurar: para el servidor y sustituye `backend/data/db.sqlite3` por la co
 
 ---
 
-## 3. Cómo se usa
+## 2. Cómo se usa
 
 ### Entrar
 
@@ -214,28 +189,30 @@ Los días se cuentan según la zona horaria configurada (`MI_LIBRETA_TZ`).
 
 ---
 
-## 4. Desarrollo y pruebas
+## 3. Desarrollo y pruebas
+
+La app siempre usa el backend Django. Para desarrollar con recarga automática, arranca Django en el puerto
+8000 (por ejemplo `cd backend && ..\.venv\Scripts\python manage.py runserver 8000`) y en otra terminal:
 
 ```bash
-npm run dev            # web en modo demo (http://localhost:5173)
-npm run dev:api        # web contra Django en http://localhost:8000 (proxy /api → 8000)
+npm run dev            # web en http://localhost:5173 (proxy /api → Django en 8000)
 npm run build          # comprueba tipos y construye dist/ para Django (API en /api)
-npm run build:demo     # construye dist-demo/ sin backend (para GitHub Pages)
 npm run preview        # sirve dist/ en http://localhost:4173 (con proxy /api → 8000)
 npm run typecheck      # solo comprobación de tipos
 
 npm run test:backend   # pruebas del backend Django (escenario completo + capa HTTP)
-npm run test:e2e       # recorrido completo en navegador real en modo demo (se autogestiona)
+npm run test:e2e       # recorrido completo en navegador real contra un Django temporal (se autogestiona)
 npm run test:server    # recorrido en navegador contra el Django real en http://localhost:8000
-npm run screenshots    # capturas en screenshots/ (modo demo)
+npm run screenshots    # capturas en screenshots/ contra un Django temporal con datos de ejemplo
 ```
 
-Para `npm run dev:api` o `npm run test:server`, arranca antes Django en el puerto 8000 (por ejemplo
-`cd backend && ..\.venv\Scripts\python manage.py runserver 8000`). El test de servidor crea cuentas con
-Gmails únicos, así que puedes repetirlo sin limpiar la base de datos.
+Para `npm run test:server` hace falta tener Django en marcha en el puerto 8000 (`npm run build` antes si has
+cambiado la web). Ese test crea cuentas con Gmails únicos, así que puedes repetirlo sin limpiar la base de
+datos. `npm run test:e2e` y `npm run test:server` abren Edge o Chrome (define `BROWSER_PATH` si tu navegador
+está en otro sitio).
 
-`npm run test:e2e` y `npm run test:server` abren Edge o Chrome (define `BROWSER_PATH` si tu navegador está
-en otro sitio).
+`VITE_API_URL` permite apuntar la web a otro backend (por ejemplo `http://192.168.1.50:8000/api`); por defecto
+usa `/api`, que es lo que sirve Django en la mini PC.
 
 ### Estructura
 
@@ -254,17 +231,17 @@ backend/
   data/db.sqlite3              base de datos (se crea sola; ignorada en git)
 
 src/
-  config.ts                    API_URL (variable VITE_API_URL) y modo demo
-  lib/                         tipos, reloj, horas, sonido, sesión, API y backend demo
+  config.ts                    API_URL (variable VITE_API_URL) y cadencia de sondeo
+  lib/                         tipos, reloj, horas, sonido, sesión y API
   components/                  pantallas y piezas de la libreta (hoja, nota, filas, raya…)
   styles/                      base.css (madera, botones, nota) y notebook.css (la hoja)
 scripts/
   start-server.ps1 / .bat / .sh   arranque en la mini PC
   run-backend-tests.mjs        npm run test:backend
-  run-e2e.mjs + e2e-demo.mjs   npm run test:e2e (modo demo, reloj simulado)
-  e2e-server.mjs               npm run test:server (Django real)
+  run-e2e.mjs + django-test-server.mjs   npm run test:e2e (Django temporal + e2e-server.mjs)
+  e2e-server.mjs               recorrido de navegador (npm run test:e2e / test:server)
   run-screenshots.mjs          npm run screenshots
-.github/workflows/deploy.yml   publica solo la demo en GitHub Pages
+.github/workflows/ci.yml       pruebas de Django, tipos y construcción en cada push
 ```
 
 ### La API en dos palabras
@@ -275,22 +252,12 @@ Todas las acciones son `POST /api` con JSON `{ "action": "...", ...datos }`. Res
 `createTask`, `updateTask`, `deleteTask`, `timer`, `complete`, `uncomplete`. `login` acepta `role`
 (`"parent"` o `"child"`) para rechazar con `WRONG_ROLE` una cuenta del rol contrario.
 
-La web pregunta cada 2,5 s (`POLL_REMOTE_MS` en `src/config.ts`); las pestañas en segundo plano no preguntan
+La web pregunta cada 2,5 s (`POLL_MS` en `src/config.ts`); las pestañas en segundo plano no preguntan
 y al volver a la pestaña se actualiza al momento. La hora buena es la del servidor, no la del móvil.
 
 ---
 
-## 5. GitHub Pages (opcional, solo demo)
-
-El repositorio incluye `.github/workflows/deploy.yml`: en cada push a `main` pasa las pruebas de Django y
-publica una **demo estática** en GitHub Pages (sin backend; los datos se guardan en el navegador).
-La app de verdad es la de la mini PC.
-
-Si quieres publicar esa demo: en GitHub, **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-
----
-
-## 6. Privacidad y seguridad: la letra pequeña (importante)
+## 4. Privacidad y seguridad: la letra pequeña (importante)
 
 - **Pensada para la red de casa.** No la abras a internet (ni abras el puerto en el router) sin poner delante
   un proxy con HTTPS y autenticación de verdad. En la wifi de casa, cualquiera que conozca la IP puede entrar.
@@ -305,13 +272,12 @@ Si quieres publicar esa demo: en GitHub, **Settings → Pages → Build and depl
 
 ---
 
-## 7. Problemas frecuentes
+## 5. Problemas frecuentes
 
 | Qué ves | Qué hacer |
 | --- | --- |
-| La web dice «Modo demostración» | Estás usando `npm run dev` o la demo de GitHub Pages. La versión con backend es la que sirve Django en `http://IP:8000` (`npm run build` + `scripts/start-server`). |
-| En el móvil no carga | ¿Misma wifi? ¿Usaste la IP de la mini PC y el puerto 8000? ¿El cortafuegos de Windows permite red privada? |
 | «No hay conexión con el servidor…» | La mini PC está apagada, cambió de IP o el servidor no está en marcha. Revisa la ventana de `start-server`. |
+| En el móvil no carga | ¿Misma wifi? ¿Usaste la IP de la mini PC y el puerto 8000? ¿El cortafuegos de Windows permite red privada? |
 | «Falta construir la web» (503) | No existe `dist/`. Ejecuta `npm run build` en la carpeta del proyecto y recarga. |
 | Las tareas cambian de día a una hora rara | Ajusta `MI_LIBRETA_TZ` (por ejemplo `America/Havana`) y reinicia el servidor. |
 | No suena la campanita | El navegador exige un toque previo en la pantalla (pulsa *Iniciar* o cualquier botón). En iPhone, quita el modo silencio. |

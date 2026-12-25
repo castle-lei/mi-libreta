@@ -1,9 +1,10 @@
-// Utilidad de desarrollo: hace capturas de pantalla de la app con el Edge instalado.
+// Utilidad de desarrollo: hace capturas de pantalla de la app contra un
+// servidor Django real (lo arranca y le pone datos de ejemplo run-screenshots).
 // Uso: node scripts/screenshots.mjs [urlBase]
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 
-const BASE = process.argv[2] || 'http://localhost:4173/';
+const BASE = process.argv[2] || 'http://localhost:8000/';
 const OUT = 'screenshots';
 mkdirSync(OUT, { recursive: true });
 
@@ -29,22 +30,51 @@ async function shot(page, name, opts = {}) {
   console.log('  ✓', name);
 }
 
-async function loginAsDemoParent(page) {
-  await page.evaluate(() => {
-    localStorage.removeItem('mi-libreta-demo-v1');
-    sessionStorage.clear();
+async function api(action, payload = {}) {
+  const res = await fetch(`${BASE}api`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, ...payload }),
   });
-  await page.reload({ waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: /Cargar ejemplo/ }).click();
+  const data = await res.json();
+  if (!data.ok) throw new Error(`API ${action}: ${data.message || data.error}`);
+  return data;
+}
+
+async function seedExampleData() {
+  const parent = await api('registerParent', { label: 'Mamá', name: 'Ana', gmail: 'ana@casa.com' });
+  const parentId = parent.account.id;
+  const lucia = await api('addChild', { parentId, label: 'Hija', name: 'Lucía', gmail: 'lucia@casa.com' });
+  const mateo = await api('addChild', { parentId, label: 'Hijo', name: 'Mateo', gmail: 'mateo@casa.com' });
+
+  const task = (childId, title, minutes) =>
+    api('createTask', { parentId, childId, title, minutes, day: 'today' });
+
+  await task(lucia.child.id, '1 hora de inglés', 60);
+  await task(lucia.child.id, 'Hacer la cama', null);
+  await task(lucia.child.id, 'Ordenar la habitación', 20);
+  const cuento = await task(lucia.child.id, 'Leer un cuento', null);
+  await api('complete', { userId: parentId, taskId: cuento.task.id });
+
+  await task(mateo.child.id, 'Estudiar matemáticas', 30);
+  await task(mateo.child.id, 'Recoger los juguetes', null);
+}
+
+async function loginAsParent(page) {
+  await page.getByRole('tab', { name: 'Padre / Madre' }).click();
+  await page.getByLabel('Tu Gmail').fill('ana@casa.com');
+  await page.getByRole('button', { name: 'Entrar como padre/madre', exact: true }).click();
   await page.getByRole('heading', { name: /Tareas de/ }).first().waitFor({ timeout: 8000 });
 }
 
-async function loginVia(childPage, gmail) {
-  await childPage.getByRole('tab', { name: 'Hijo / Hija' }).click();
-  await childPage.getByLabel('Tu Gmail').fill(gmail);
-  await childPage.getByRole('button', { name: 'Entrar como hijo/hija', exact: true }).click();
-  await childPage.getByRole('heading', { name: /Tareas de/ }).waitFor({ timeout: 8000 });
+async function loginVia(page, gmail) {
+  await page.getByRole('tab', { name: 'Hijo / Hija' }).click();
+  await page.getByLabel('Tu Gmail').fill(gmail);
+  await page.getByRole('button', { name: 'Entrar como hijo/hija', exact: true }).click();
+  await page.getByRole('heading', { name: /Tareas de/ }).waitFor({ timeout: 8000 });
 }
+
+await seedExampleData();
 
 /* 1) Entrada (escritorio) */
 {
@@ -61,7 +91,7 @@ async function loginVia(childPage, gmail) {
 /* 2) Panel del padre/madre (escritorio) */
 {
   const { ctx, page } = await newPage();
-  await loginAsDemoParent(page);
+  await loginAsParent(page);
   await shot(page, '03-parent-desktop');
   await shot(page, '03b-parent-desktop-full', { fullPage: true });
   await ctx.close();
@@ -69,13 +99,12 @@ async function loginVia(childPage, gmail) {
 
 /* 3) Hoja del hijo/hija (escritorio + móvil) y sincronía */
 {
-  const { ctx, page } = await newPage();
-  await loginAsDemoParent(page);
-  // Otra pestaña = otra sesión (sessionStorage), como si fuera el dispositivo de Lucía
-  const childPage = await ctx.newPage();
-  await childPage.goto(BASE, { waitUntil: 'networkidle' });
-  await childPage.evaluate(() => document.fonts.ready);
-  await loginVia(childPage, 'lucia@demo.com');
+  const { ctx: parentCtx, page: parentPage } = await newPage();
+  await loginAsParent(parentPage);
+
+  // Otro dispositivo = otro contexto de navegador (sesión independiente)
+  const { ctx: childCtx, page: childPage } = await newPage();
+  await loginVia(childPage, 'lucia@casa.com');
   await shot(childPage, '04-child-desktop');
   await shot(childPage, '04b-child-desktop-full', { fullPage: true });
 
@@ -84,33 +113,34 @@ async function loginVia(childPage, gmail) {
   await roomRow.getByRole('button', { name: /Iniciar/ }).click();
   await childPage.waitForTimeout(1600);
   await shot(childPage, '05-child-running');
-  await page.waitForTimeout(2600);
-  await shot(page, '06-parent-sees-running');
+  await parentPage.waitForTimeout(2600);
+  await shot(parentPage, '06-parent-sees-running');
 
   // Lucía marca "Hacer la cama" como hecha
   const bedRow = childPage.locator('.task-row', { hasText: 'Hacer la cama' });
   await bedRow.getByRole('checkbox').click();
   await childPage.waitForTimeout(900);
   await shot(childPage, '07-child-after-done');
-  await ctx.close();
+
+  await parentCtx.close();
+  await childCtx.close();
 }
 
 /* 4) Móvil */
 {
-  const { ctx, page } = await newPage({ width: 390, height: 844 });
-  await shot(page, '10-login-mobile');
-  await loginAsDemoParent(page);
-  await shot(page, '11-parent-mobile');
-  await shot(page, '11b-parent-mobile-full', { fullPage: true });
+  const { ctx: parentCtx, page: parentPage } = await newPage({ width: 390, height: 844 });
+  await shot(parentPage, '10-login-mobile');
+  await loginAsParent(parentPage);
+  await shot(parentPage, '11-parent-mobile');
+  await shot(parentPage, '11b-parent-mobile-full', { fullPage: true });
 
-  const childPage = await ctx.newPage();
-  await childPage.setViewportSize({ width: 390, height: 844 });
-  await childPage.goto(BASE, { waitUntil: 'networkidle' });
-  await childPage.evaluate(() => document.fonts.ready);
-  await loginVia(childPage, 'lucia@demo.com');
+  const { ctx: childCtx, page: childPage } = await newPage({ width: 390, height: 844 });
+  await loginVia(childPage, 'lucia@casa.com');
   await shot(childPage, '12-child-mobile');
   await shot(childPage, '12b-child-mobile-full', { fullPage: true });
-  await ctx.close();
+
+  await parentCtx.close();
+  await childCtx.close();
 }
 
 await browser.close();

@@ -1,6 +1,5 @@
 import { inkForLabel, softForLabel } from '../lib/labels';
 import type { Account } from '../lib/types';
-import { IS_DEMO_MODE } from '../lib/api';
 import { LogoutIcon } from './Icons';
 
 interface TopBarProps {
@@ -17,17 +16,12 @@ export function TopBar({ account, syncError, onLogout }: TopBarProps) {
           ✏️
         </span>
         <span className="brand-name">Mi Libreta</span>
-        {IS_DEMO_MODE && (
-          <span className="demo-flag" title="Servidor no conectado: los datos se guardan solo en este navegador.">
-            modo demo
-          </span>
-        )}
       </div>
 
       <div className="topbar-right">
         <span className={`sync-pill ${syncError ? 'is-offline' : 'is-online'}`} role="status" title={syncError ?? undefined}>
           <span className="sync-dot" aria-hidden="true" />
-          {syncError ? 'Sin conexión, reintentando…' : IS_DEMO_MODE ? 'Guardado en este navegador' : 'Al día'}
+          {syncError ? 'Sin conexión, reintentando…' : 'Al día'}
         </span>
 
         <div className="user-chip" title={account.gmail}>

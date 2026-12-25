@@ -1,22 +1,13 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  CONFIGURACIÓN
 //
-//  API_URL es la dirección del backend Django (por ejemplo '/api' si la web la
-//  sirve el propio Django, o 'http://192.168.1.50:8000/api' si la web se sirve
-//  desde otro sitio). Se define con la variable de entorno VITE_API_URL:
-//
-//    · npm run build      → usa .env.production (VITE_API_URL=/api)
-//    · npm run dev:api    → usa .env.api        (VITE_API_URL=/api, con proxy a Django)
-//    · npm run dev        → sin variable        → MODO DEMO
-//
-//  Si API_URL queda vacía, la app arranca en MODO DEMO: todo funciona, pero las
-//  cuentas y tareas se guardan solo en este navegador (no se sincronizan).
+//  API_URL es la dirección del backend Django. Por defecto '/api': sirve tanto
+//  cuando la web la sirve el propio Django en la mini PC como en desarrollo
+//  (Vite reenvía /api a http://127.0.0.1:8000). Si algún día separas la web del
+//  backend, define VITE_API_URL (por ejemplo 'http://192.168.1.50:8000/api').
 // ─────────────────────────────────────────────────────────────────────────────
-const rawApiUrl = (import.meta.env.VITE_API_URL ?? '').trim();
-export const API_URL = rawApiUrl.replace(/\/+$/, '');
-
-export const IS_DEMO = API_URL === '';
+const rawApiUrl = (import.meta.env.VITE_API_URL ?? '/api').trim();
+export const API_URL = (rawApiUrl || '/api').replace(/\/+$/, '');
 
 /** Cada cuánto se pregunta al servidor en busca de cambios (ms). */
-export const POLL_REMOTE_MS = 2500;
-export const POLL_DEMO_MS = 900;
+export const POLL_MS = 2500;

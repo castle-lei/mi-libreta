@@ -1,8 +1,8 @@
 """
 Lógica de Mi Libreta (cuentas, tareas, temporizadores y arrastre de un día a otro).
 
-Es el mismo contrato que usa el frontend (y que implementa el modo demo):
-una acción por petición, respuesta JSON con `ok`, `now` y los datos.
+Es el mismo contrato que usa el frontend: una acción por petición, respuesta
+JSON con `ok`, `now` y los datos.
 """
 from __future__ import annotations
 
@@ -555,13 +555,6 @@ def action_uncomplete(p: Payload, now: int, today: str) -> dict[str, Any]:
     return {'task': serialize_task(task)}
 
 
-def action_seed_demo(p: Payload, now: int, today: str) -> dict[str, Any]:
-    raise ApiError(
-        'FORBIDDEN',
-        'Los datos de ejemplo solo están disponibles en el modo demostración (sin servidor conectado).',
-    )
-
-
 ACTIONS: dict[str, Callable[[Payload, int, str], dict[str, Any]]] = {
     'login': action_login,
     'registerParent': action_register_parent,
@@ -573,7 +566,6 @@ ACTIONS: dict[str, Callable[[Payload, int, str], dict[str, Any]]] = {
     'timer': action_timer,
     'complete': action_complete,
     'uncomplete': action_uncomplete,
-    'seedDemo': action_seed_demo,
 }
 
 

@@ -727,11 +727,6 @@ class EscenarioCompletoTests(TransactionTestCase):
 
         self.check('los datos son coherentes: todas las tareas tienen dueño, título, días ≥ 1 y fechas válidas', coherent_data)
 
-        def seed_demo() -> None:
-            s.fails('seedDemo', {}, 'FORBIDDEN')
-
-        self.check('seedDemo no está disponible con servidor conectado → FORBIDDEN', seed_demo)
-
         def isolation() -> None:
             mateo = s.ok('sync', {'userId': ids['mateo']})
             assert all(t['childId'] == ids['mateo'] for t in mateo['tasks'])
