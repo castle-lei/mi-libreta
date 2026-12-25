@@ -152,6 +152,103 @@ input:focus-visible {
   background-repeat: repeat;
 }
 
+/* Luz cálida de lámpara y viñeta suave del escritorio */
+.desk::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(58% 46% at 84% -6%, rgba(255, 232, 190, 0.24), transparent 66%),
+    radial-gradient(120% 105% at 50% 50%, transparent 56%, rgba(12, 5, 1, 0.34) 100%);
+}
+
+/* Objetos de escritorio dibujados (lápiz, clip, goma, anillo de café) */
+.desk-decor {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.desk-decor svg {
+  position: absolute;
+  display: block;
+  overflow: visible;
+}
+
+.decor-pencil {
+  left: 18px;
+  bottom: 30px;
+  width: 228px;
+  transform: rotate(-15deg);
+  filter: drop-shadow(4px 7px 5px rgba(0, 0, 0, 0.42));
+  opacity: 0.95;
+}
+
+.decor-clip {
+  left: 48px;
+  top: 96px;
+  width: 34px;
+  transform: rotate(-17deg);
+  filter: drop-shadow(1px 3px 2px rgba(0, 0, 0, 0.42));
+  opacity: 0.9;
+}
+
+.decor-eraser {
+  right: 48px;
+  bottom: 40px;
+  width: 108px;
+  transform: rotate(12deg);
+  filter: drop-shadow(3px 6px 4px rgba(0, 0, 0, 0.4));
+  opacity: 0.95;
+}
+
+.decor-ring {
+  position: absolute;
+  right: 23%;
+  bottom: 5%;
+  width: 158px;
+  height: 138px;
+  border-radius: 50%;
+  border: 8px solid rgba(46, 23, 9, 0.24);
+  box-shadow:
+    inset 0 0 9px rgba(30, 14, 4, 0.22),
+    0 1px 0 rgba(255, 232, 200, 0.07);
+  transform: rotate(-12deg);
+  filter: blur(0.5px);
+}
+
+.decor-ring::after {
+  content: '';
+  position: absolute;
+  inset: -19px 3px 1px -11px;
+  border-radius: 50%;
+  border: 3px solid rgba(46, 23, 9, 0.13);
+  border-left-color: transparent;
+  border-bottom-color: transparent;
+}
+
+.decor-star {
+  opacity: 0.3;
+}
+
+.decor-star-a {
+  right: 66px;
+  top: 104px;
+  width: 30px;
+  transform: rotate(12deg);
+}
+
+.decor-star-b {
+  left: 82px;
+  bottom: 168px;
+  width: 20px;
+  transform: rotate(-14deg);
+}
+
 /* ───────────────────────────── Barra superior ───────────────────────────── */
 
 .topbar {
@@ -183,11 +280,24 @@ input:focus-visible {
 }
 
 .brand-name {
+  position: relative;
   font-family: var(--font-hand);
   font-weight: 700;
   font-size: 38px;
   line-height: 1;
   letter-spacing: 0.5px;
+}
+
+.brand-name::after {
+  content: '';
+  position: absolute;
+  left: 1px;
+  right: -2px;
+  bottom: -6px;
+  height: 6px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='8' viewBox='0 0 150 8'%3E%3Cpath d='M2 5 C 22 1, 42 8, 64 4 S 110 1, 148 5' fill='none' stroke='%23fdf3df' stroke-opacity='.6' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+  pointer-events: none;
 }
 
 .topbar-right {
@@ -525,6 +635,20 @@ input:focus-visible {
   pointer-events: none;
 }
 
+/* Estrellita dibujada en la esquina de las notas (menos en el modal, que tiene aspa) */
+.sticky-form::before,
+.auth-note::before {
+  content: '✦';
+  position: absolute;
+  top: 9px;
+  right: 14px;
+  font-size: 19px;
+  line-height: 1;
+  color: rgba(120, 84, 0, 0.3);
+  transform: rotate(12deg);
+  pointer-events: none;
+}
+
 .sticky-tape {
   position: absolute;
   top: -13px;
@@ -847,6 +971,12 @@ input:focus-visible {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 1150px) {
+  .desk-decor {
+    display: none;
   }
 }
 

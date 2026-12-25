@@ -4,6 +4,7 @@ import { ApiError, callApi } from '../lib/api';
 import { PARENT_LABELS } from '../lib/labels';
 import { primeAudio } from '../lib/sound';
 import type { Account, ParentLabel } from '../lib/types';
+import { DeskDecor } from './DeskDecor';
 import { NotebookSheet } from './NotebookSheet';
 
 interface Props {
@@ -106,6 +107,7 @@ export function LoginScreen({ onLogin }: Props) {
 
   return (
     <div className="desk">
+      <DeskDecor />
       <main className="desk-stage auth-stage">
         <div className="auth-layout">
           <div className="sheet-column auth-column">

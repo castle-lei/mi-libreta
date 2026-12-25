@@ -8,6 +8,7 @@ import type { Account, SyncChildData, Task } from '../lib/types';
 import { isCarried, remainingSeconds } from '../lib/types';
 import { useNow } from '../lib/useNow';
 import { useSync } from '../lib/useSync';
+import { DeskDecor } from './DeskDecor';
 import { DividerLine } from './DividerLine';
 import { NotebookSheet } from './NotebookSheet';
 import { ChildTaskRow } from './TaskRows';
@@ -21,6 +22,31 @@ export function ChildApp({ account, onLogout }: { account: Account; onLogout: ()
 
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  /* ── Tareas con reloj que se acaban de colocar solas (brillo breve) ── */
+  const [freshDone, setFreshDone] = useState<Record<string, boolean>>({});
+  const freshTimers = useRef<Map<string, number>>(new Map());
+  const markFresh = (id: string) => {
+    setFreshDone((prev) => ({ ...prev, [id]: true }));
+    const old = freshTimers.current.get(id);
+    if (old) window.clearTimeout(old);
+    const timer = window.setTimeout(() => {
+      freshTimers.current.delete(id);
+      setFreshDone((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+    }, 4500);
+    freshTimers.current.set(id, timer);
+  };
+  useEffect(
+    () => () => {
+      for (const timer of freshTimers.current.values()) window.clearTimeout(timer);
+      freshTimers.current.clear();
+    },
+    [],
+  );
 
   /* ── Campanita cuando un temporizador llega a 0 ── */
   const wasRunning = useRef<Map<string, boolean>>(new Map());
@@ -36,6 +62,7 @@ export function ChildApp({ account, onLogout }: { account: Account; onLogout: ()
         if ((runningBefore || justFinished) && !chimed.current.has(t.id)) {
           chimed.current.add(t.id);
           playChime();
+          markFresh(t.id);
         }
         wasRunning.current.delete(t.id);
       } else {
@@ -115,6 +142,7 @@ export function ChildApp({ account, onLogout }: { account: Account; onLogout: ()
 
   return (
     <div className="desk">
+      <DeskDecor />
       <TopBar account={account} syncError={error} onLogout={onLogout} />
 
       <main className="desk-stage child-stage">
@@ -189,6 +217,7 @@ export function ChildApp({ account, onLogout }: { account: Account; onLogout: ()
                     now={now}
                     parent={parentInfo}
                     busy={busyId === t.id}
+                    fresh={freshDone[t.id] === true}
                     onToggle={onToggle}
                     onTimer={onTimer}
                   />

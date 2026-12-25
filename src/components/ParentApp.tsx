@@ -10,6 +10,7 @@ import { isCarried } from '../lib/types';
 import { useNow } from '../lib/useNow';
 import { useSync } from '../lib/useSync';
 import { AddChildModal } from './AddChildModal';
+import { DeskDecor } from './DeskDecor';
 import { DividerLine } from './DividerLine';
 import { PlusIcon } from './Icons';
 import { NotebookSheet } from './NotebookSheet';
@@ -154,6 +155,7 @@ export function ParentApp({ account, onLogout }: { account: Account; onLogout: (
 
   return (
     <div className="desk">
+      <DeskDecor />
       <TopBar account={account} syncError={error} onLogout={onLogout} />
 
       {pendingConfirmations.length > 0 && (

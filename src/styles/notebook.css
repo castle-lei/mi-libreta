@@ -48,10 +48,28 @@
   box-shadow:
     0 30px 55px -12px rgba(0, 0, 0, 0.55),
     0 12px 22px rgba(0, 0, 0, 0.32),
+    6px 7px 0 -1px #f2e8d5,
+    6px 8px 0 -0.5px rgba(70, 42, 12, 0.28),
+    11px 13px 0 -3px #eadcc2,
+    11px 14px 0 -2.5px rgba(70, 42, 12, 0.22),
     0 1px 0 rgba(255, 255, 255, 0.65) inset;
   transform: rotate(-0.3deg);
   transform-origin: 50% 30%;
   transition: opacity 0.15s;
+}
+
+/* Grano sutil del papel */
+.notebook::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.22;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23p)' opacity='0.32'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
 }
 
 .notebook.is-switching {
@@ -77,6 +95,8 @@
   border-radius: 50%;
   background: radial-gradient(circle at 38% 32%, #4d2d16 0%, #2f1a0c 62%, #1d0f06 100%);
   box-shadow:
+    0 0 0 3px rgba(247, 235, 208, 0.94),
+    0 0 0 4px rgba(66, 40, 14, 0.4),
     inset 0 2px 3px rgba(0, 0, 0, 0.75),
     inset 0 -1px 1px rgba(255, 255, 255, 0.12),
     0 1.5px 0 rgba(255, 255, 255, 0.85);
@@ -119,6 +139,23 @@
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
+}
+
+/* Subrayado a lápiz rojo bajo el título de la hoja */
+.sheet-title-row {
+  position: relative;
+}
+
+.sheet-title-row::after {
+  content: '';
+  position: absolute;
+  left: 1px;
+  bottom: -2px;
+  width: min(62%, 255px);
+  height: 5px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='8' viewBox='0 0 260 8'%3E%3Cpath d='M3 5 C 40 1, 80 8, 120 4 S 198 1, 256 5' fill='none' stroke='%23b83c2e' stroke-opacity='.56' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+  pointer-events: none;
 }
 
 .sheet-date {
@@ -249,6 +286,35 @@
   color: #7a5310;
   border: 1.2px dashed rgba(138, 83, 16, 0.55);
   transform: rotate(-1deg);
+}
+
+/* Tarea con reloj que se colocó sola al llegar a 0 */
+.chip-auto {
+  background: rgba(43, 106, 224, 0.12);
+  color: #1f5fae;
+  border: 1.2px dashed rgba(31, 95, 174, 0.48);
+  transform: rotate(-1deg);
+}
+
+/* Brillo breve cuando una tarea con reloj se acaba de colocar sola */
+.task-row.is-just-done {
+  border-radius: 6px;
+  animation: just-done 2s ease-out;
+}
+
+@keyframes just-done {
+  0% {
+    background: rgba(255, 214, 90, 0.55);
+    box-shadow: 0 0 0 3px rgba(255, 200, 60, 0.4);
+  }
+  60% {
+    background: rgba(255, 224, 130, 0.22);
+    box-shadow: 0 0 0 1px rgba(255, 200, 60, 0.18);
+  }
+  100% {
+    background: transparent;
+    box-shadow: 0 0 0 0 rgba(255, 200, 60, 0);
+  }
 }
 
 /* Casilla dibujada a mano */
@@ -1036,6 +1102,16 @@
 /* ───────────────────────────── Responsive ───────────────────────────── */
 
 @media (max-width: 720px) {
+  .notebook {
+    box-shadow:
+      0 22px 42px -12px rgba(0, 0, 0, 0.55),
+      0 9px 16px rgba(0, 0, 0, 0.32),
+      4px 5px 0 -1px #f2e8d5,
+      4px 6px 0 -0.5px rgba(70, 42, 12, 0.28),
+      8px 9px 0 -2.5px #eadcc2,
+      8px 10px 0 -2px rgba(70, 42, 12, 0.22);
+  }
+
   .notebook {
     --line-h: 40px;
     --pad-top: 50px;

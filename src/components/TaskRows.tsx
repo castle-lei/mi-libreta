@@ -12,22 +12,29 @@ interface ChildRowProps {
   now: number;
   parent: ParentInfo | null;
   busy: boolean;
+  /** Recién colocada sola al terminar el temporizador (para el brillo). */
+  fresh?: boolean;
   onToggle: (task: Task) => void;
   onTimer: (task: Task, op: 'start' | 'pause') => void;
 }
 
-export function ChildTaskRow({ task, now, parent, busy, onToggle, onTimer }: ChildRowProps) {
+export function ChildTaskRow({ task, now, parent, busy, fresh, onToggle, onTimer }: ChildRowProps) {
   const timed = task.baseMinutes != null;
   const carried = isCarried(task);
 
   if (task.completed) {
     return (
-      <div className="task-row is-completed">
+      <div className={`task-row is-completed ${fresh ? 'is-just-done' : ''}`}>
         <div className="task-line">
           <Checkbox checked onToggle={() => onToggle(task)} disabled={busy} label={`Deshacer ${task.title}`} />
           <span className="task-title is-done" title={task.title}>
             {task.title}
           </span>
+          {timed && (
+            <span className="chip chip-auto" title="Se colocó sola al terminar el temporizador.">
+              ⏱ sola
+            </span>
+          )}
           {task.completedAt != null && <span className="chip chip-done">✓ {formatClockHM(task.completedAt)}</span>}
         </div>
       </div>
@@ -203,6 +210,11 @@ export function ParentTaskRow({ task, now, busy, scheduled, onToggle, onEdit, on
             {task.title}
           </span>
           {task.completedAt != null && <span className="chip chip-done">✓ {formatClockHM(task.completedAt)}</span>}
+          {timed && (
+            <span className="chip chip-auto" title="Se colocó sola al terminar el temporizador.">
+              ⏱ sola
+            </span>
+          )}
           {task.baseMinutes != null && <span className="chip chip-soft">{formatMinutesLabel(task.baseMinutes * task.daysPending)}</span>}
           <RowActions task={task} busy={busy} onEdit={onEdit} onDelete={onDelete} />
         </div>

@@ -184,8 +184,9 @@ La pantalla de entrada tiene **dos accesos separados**:
 - Ve su hoja con las tareas de hoy. Cada una lleva **«de Mamá»** o **«de Papá»**.
 - En las tareas **con reloj**: **Iniciar** → la cuenta atrás corre en tiempo real (aunque cierres la app o se
   bloquee el móvil: en el servidor queda la hora de inicio). **Pausar** guarda lo avanzado. **Seguir** continúa.
-  Al llegar a 0 suena la campanita, la tarea se marca sola y cae abajo. La campanita necesita que hayas
-  tocado antes la pantalla (los navegadores no dejan sonar audio sin un toque previo).
+  Al llegar a 0 suena la campanita y la tarea **se coloca sola** abajo, en «hechas», con la etiqueta `⏱ sola`
+  y un brillo breve. La campanita necesita que hayas tocado antes la pantalla (los navegadores no dejan sonar
+  audio sin un toque previo).
 - En las tareas **sin reloj**, tocar la casilla **avisa** a tu padre/madre de que ya la hiciste: queda con
   «🔔 Esperando a Papá» (o Mamá). Cuando tu padre/madre lo confirma, pasa a hecha con la hora; si dice que
   no, vuelve a quedar pendiente. Si te equivocaste al avisar, toca otra vez la casilla para retirar el aviso.
