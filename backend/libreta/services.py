@@ -138,6 +138,8 @@ def serialize_task(t: Task) -> dict[str, Any]:
         'completed': t.completed,
         'completedAt': t.completed_at,
         'completedDay': t.completed_day,
+        'pendingConfirm': t.pending_confirm,
+        'requestedAt': t.requested_at,
         'updatedAt': t.updated_at,
     }
 
@@ -180,6 +182,8 @@ def complete_task(task: Task, at: int | float) -> None:
     task.completed = True
     task.completed_at = at_int
     task.completed_day = day_of(at_int)
+    task.pending_confirm = False
+    task.requested_at = None
     task.updated_at = at_int
 
 
@@ -211,12 +215,16 @@ def process_tasks(now: int, today: str) -> None:
                     t.timer_started_at = None
                 t.days_pending += diff
                 t.current_day = today
+                # Un aviso de "ya la hice" que no se confirmó ese día caduca.
+                t.pending_confirm = False
+                t.requested_at = None
                 t.updated_at = now
                 t.save()
 
 
 def summarize(child: Account, tasks: list[Task], today: str) -> dict[str, Any]:
     pending_count = 0
+    pending_confirm_count = 0
     done_today_count = 0
     running_ends_at: float | None = None
 
@@ -230,6 +238,8 @@ def summarize(child: Account, tasks: list[Task], today: str) -> dict[str, Any]:
         if t.current_day > today:  # programada para otro día
             continue
         pending_count += 1
+        if t.pending_confirm:
+            pending_confirm_count += 1
         if t.base_minutes is not None and t.timer_state == Task.TIMER_RUNNING and t.timer_started_at is not None:
             end = t.timer_started_at + max(0.0, target_seconds(t) - t.done_seconds) * 1000
             if running_ends_at is None or end < running_ends_at:
@@ -241,6 +251,7 @@ def summarize(child: Account, tasks: list[Task], today: str) -> dict[str, Any]:
         'label': child.label,
         'gmail': child.gmail,
         'pendingCount': pending_count,
+        'pendingConfirmCount': pending_confirm_count,
         'doneTodayCount': done_today_count,
         'runningEndsAt': int(running_ends_at) if running_ends_at is not None else None,
     }
@@ -383,6 +394,19 @@ def action_sync(p: Payload, now: int, today: str) -> dict[str, Any]:
         history.sort(key=lambda t: t.completed_at or 0, reverse=True)
         history = history[:30]
 
+    # Avisos para el padre/madre: tareas sin reloj que un hijo dice haber hecho.
+    pending_confirmations = [
+        {
+            'taskId': t.uid,
+            'childId': t.child.uid,
+            'childName': t.child.name,
+            'title': t.title,
+            'requestedAt': t.requested_at,
+        }
+        for t in all_tasks
+        if t.pending_confirm and not t.completed
+    ]
+
     return {
         'today': today,
         'account': public_account(acc),
@@ -390,6 +414,7 @@ def action_sync(p: Payload, now: int, today: str) -> dict[str, Any]:
         'childId': selected.uid if selected is not None else None,
         'tasks': visible,
         'history': [serialize_task(t) for t in history],
+        'pendingConfirmations': pending_confirmations,
     }
 
 
@@ -456,6 +481,10 @@ def action_update_task(p: Payload, now: int, today: str) -> dict[str, Any]:
         task.done_seconds = float(target_seconds(task))
     else:
         task.done_seconds = min(task.done_seconds, float(target_seconds(task)))
+    if minutes is not None:
+        # Si pasa a tener reloj, ya no hay que confirmar nada a mano.
+        task.pending_confirm = False
+        task.requested_at = None
     task.updated_at = now
     task.save()
     return {'task': serialize_task(task)}
@@ -523,10 +552,19 @@ def action_complete(p: Payload, now: int, today: str) -> dict[str, Any]:
     )
     if not allowed:
         raise ApiError('FORBIDDEN', 'No puedes cambiar esta tarea.')
-    if not task.completed:
-        complete_task(task, now)
-        task.updated_at = now
-        task.save()
+    if task.completed:
+        return {'task': serialize_task(task)}
+    if acc.role == Account.ROLE_CHILD and task.base_minutes is None:
+        # Sin reloj: el hijo avisa de que ya la hizo; el padre/madre confirma.
+        if not task.pending_confirm:
+            task.pending_confirm = True
+            task.requested_at = now
+            task.updated_at = now
+            task.save()
+        return {'task': serialize_task(task)}
+    complete_task(task, now)
+    task.updated_at = now
+    task.save()
     return {'task': serialize_task(task)}
 
 
@@ -540,6 +578,13 @@ def action_uncomplete(p: Payload, now: int, today: str) -> dict[str, Any]:
     )
     if not allowed:
         raise ApiError('FORBIDDEN', 'No puedes cambiar esta tarea.')
+    if task.pending_confirm:
+        # El hijo retira el aviso (o el padre/madre descarta la petición).
+        task.pending_confirm = False
+        task.requested_at = None
+        task.updated_at = now
+        task.save()
+        return {'task': serialize_task(task)}
     if task.completed:
         if task.completed_day != today:
             raise ApiError('INVALID', 'Solo se pueden deshacer las tareas hechas hoy.')
@@ -555,6 +600,53 @@ def action_uncomplete(p: Payload, now: int, today: str) -> dict[str, Any]:
     return {'task': serialize_task(task)}
 
 
+def action_confirm(p: Payload, now: int, today: str) -> dict[str, Any]:
+    """El padre/madre confirma que el hijo/hija hizo una tarea sin reloj."""
+    parent = get_account(p.get('parentId'))
+    if parent.role != Account.ROLE_PARENT:
+        raise ApiError('FORBIDDEN', 'Solo el padre o la madre puede confirmar tareas.')
+    task_uid = p.get('taskId')
+    task = (
+        Task.objects.select_related('child', 'parent').filter(uid=task_uid, parent=parent).first()
+        if isinstance(task_uid, str) and task_uid
+        else None
+    )
+    if task is None:
+        raise ApiError('NOT_FOUND', 'La tarea no existe o ya se borró.')
+    if task.completed:
+        return {'task': serialize_task(task)}
+    if not task.pending_confirm:
+        raise ApiError('INVALID', 'Esa tarea no está esperando confirmación.')
+    complete_task(task, now)
+    task.updated_at = now
+    task.save()
+    return {'task': serialize_task(task)}
+
+
+def action_reject(p: Payload, now: int, today: str) -> dict[str, Any]:
+    """El padre/madre no da por hecha la tarea: vuelve a quedar pendiente."""
+    parent = get_account(p.get('parentId'))
+    if parent.role != Account.ROLE_PARENT:
+        raise ApiError('FORBIDDEN', 'Solo el padre o la madre puede revisar tareas.')
+    task_uid = p.get('taskId')
+    task = (
+        Task.objects.select_related('child', 'parent').filter(uid=task_uid, parent=parent).first()
+        if isinstance(task_uid, str) and task_uid
+        else None
+    )
+    if task is None:
+        raise ApiError('NOT_FOUND', 'La tarea no existe o ya se borró.')
+    if task.completed:
+        raise ApiError('INVALID', 'Esa tarea ya está marcada como hecha.')
+    if not task.pending_confirm:
+        raise ApiError('INVALID', 'Esa tarea no está esperando confirmación.')
+    task.pending_confirm = False
+    task.requested_at = None
+    task.updated_at = now
+    task.save()
+    return {'task': serialize_task(task)}
+
+
 ACTIONS: dict[str, Callable[[Payload, int, str], dict[str, Any]]] = {
     'login': action_login,
     'registerParent': action_register_parent,
@@ -566,6 +658,8 @@ ACTIONS: dict[str, Callable[[Payload, int, str], dict[str, Any]]] = {
     'timer': action_timer,
     'complete': action_complete,
     'uncomplete': action_uncomplete,
+    'confirmTask': action_confirm,
+    'rejectTask': action_reject,
 }
 
 

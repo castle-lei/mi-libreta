@@ -36,6 +36,10 @@ export interface Task {
   completed: boolean;
   completedAt: number | null;
   completedDay: string | null;
+  /** Tarea sin reloj: el hijo avisó de que ya la hizo y falta que el padre/madre lo confirme. */
+  pendingConfirm: boolean;
+  /** Momento en que el hijo avisó de que ya la hizo. */
+  requestedAt: number | null;
   updatedAt: number;
 }
 
@@ -45,6 +49,7 @@ export interface ChildSummary {
   label: ChildLabel;
   gmail: string;
   pendingCount: number;
+  pendingConfirmCount: number;
   doneTodayCount: number;
   /** Marca de tiempo en la que termina el temporizador en curso, si lo hay. */
   runningEndsAt: number | null;
@@ -61,12 +66,22 @@ export interface SyncChildData {
   tasks: Task[];
 }
 
+export interface PendingConfirmation {
+  taskId: string;
+  childId: string;
+  childName: string;
+  title: string;
+  requestedAt: number | null;
+}
+
 export interface SyncParentData {
   account: Account;
   children: ChildSummary[];
   childId: string | null;
   tasks: Task[];
   history: Task[];
+  /** Avisos de hijos que dicen haber hecho una tarea sin reloj. */
+  pendingConfirmations: PendingConfirmation[];
 }
 
 export interface LoginData {

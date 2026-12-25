@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { callApi } from '../lib/api';
 import { serverNow } from '../lib/clock';
 import { firstName, inkForLabel } from '../lib/labels';
-import { playTick, primeAudio } from '../lib/sound';
+import { playChime, playTick, primeAudio } from '../lib/sound';
 import { dayOf, formatMinutesLabel, formatShortDate, formatShortWeekday } from '../lib/time';
 import type { Account, ChildLabel, ChildSummary, SyncParentData, Task } from '../lib/types';
 import { isCarried } from '../lib/types';
@@ -46,6 +46,26 @@ export function ParentApp({ account, onLogout }: { account: Account; onLogout: (
   const today = data?.today ?? dayOf(serverNow());
   const tasks = data?.tasks ?? [];
   const history = data?.history ?? [];
+  const pendingConfirmations = data?.pendingConfirmations ?? [];
+
+  /* ── Aviso con campanita cuando un hijo dice que ya hizo una tarea sin reloj ── */
+  const seenRequests = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!data) return;
+    const confirmations = data.pendingConfirmations ?? [];
+    const keys = confirmations.map((c) => `${c.taskId}:${c.requestedAt ?? 0}`);
+    if (seenRequests.current === null) {
+      seenRequests.current = new Set(keys);
+      return;
+    }
+    const seen = seenRequests.current;
+    const fresh = keys.filter((k) => !seen.has(k));
+    for (const k of keys) seen.add(k);
+    if (fresh.length > 0) {
+      primeAudio();
+      playChime();
+    }
+  }, [data]);
 
   const pending = tasks
     .filter((t) => !t.completed)
@@ -99,6 +119,18 @@ export function ParentApp({ account, onLogout }: { account: Account; onLogout: (
     await refresh();
   };
 
+  const confirmTaskById = (taskId: string) => {
+    primeAudio();
+    void runAction(taskId, async () => {
+      await callApi('confirmTask', { parentId: account.id, taskId });
+      playTick();
+    });
+  };
+
+  const rejectTaskById = (taskId: string) => {
+    void runAction(taskId, () => callApi('rejectTask', { parentId: account.id, taskId }));
+  };
+
   const handleAddChild = async (name: string, label: ChildLabel, gmail: string): Promise<Account> => {
     const res = await callApi<{ child: Account }>('addChild', { parentId: account.id, name, label, gmail });
     setEditing(null);
@@ -124,6 +156,37 @@ export function ParentApp({ account, onLogout }: { account: Account; onLogout: (
     <div className="desk">
       <TopBar account={account} syncError={error} onLogout={onLogout} />
 
+      {pendingConfirmations.length > 0 && (
+        <div className="confirm-notices" aria-live="polite">
+          {pendingConfirmations.map((c) => (
+            <div className="confirm-notice" key={c.taskId} role="status">
+              <div className="confirm-notice-head">
+                <span className="confirm-notice-bell" aria-hidden="true">
+                  🔔
+                </span>
+                <button
+                  type="button"
+                  className="confirm-notice-text"
+                  onClick={() => selectChild(c.childId)}
+                  title={`Ver la hoja de ${firstName(c.childName)}`}
+                >
+                  <strong>{firstName(c.childName)}</strong> dice que ya hizo{' '}
+                  <span className="confirm-notice-task">«{c.title}»</span>
+                </button>
+              </div>
+              <div className="confirm-notice-actions">
+                <button type="button" className="confirm-btn" disabled={busyId === c.taskId} onClick={() => confirmTaskById(c.taskId)}>
+                  ✓ Confirmar
+                </button>
+                <button type="button" className="reject-btn" disabled={busyId === c.taskId} onClick={() => rejectTaskById(c.taskId)}>
+                  No la hizo
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       <main className="desk-stage parent-stage">
         <div className="sheet-column parent-column">
           <div className="tabs-row" role="tablist" aria-label="Hijos e hijas">
@@ -147,6 +210,14 @@ export function ParentApp({ account, onLogout }: { account: Account; onLogout: (
                   {c.runningEndsAt != null && (
                     <span className="tab-running" title="Tiene un temporizador en marcha">
                       ⏱
+                    </span>
+                  )}
+                  {c.pendingConfirmCount > 0 && (
+                    <span
+                      className="tab-running tab-confirm"
+                      title={`Dice que ya hizo ${c.pendingConfirmCount === 1 ? 'una tarea' : `${c.pendingConfirmCount} tareas`}; falta tu confirmación`}
+                    >
+                      🔔
                     </span>
                   )}
                 </button>
@@ -220,6 +291,8 @@ export function ParentApp({ account, onLogout }: { account: Account; onLogout: (
                     onToggle={handleToggle}
                     onEdit={setEditing}
                     onDelete={handleDelete}
+                    onConfirm={(task) => confirmTaskById(task.id)}
+                    onReject={(task) => rejectTaskById(task.id)}
                   />
                 ))}
 
@@ -242,6 +315,8 @@ export function ParentApp({ account, onLogout }: { account: Account; onLogout: (
                     onToggle={handleToggle}
                     onEdit={setEditing}
                     onDelete={handleDelete}
+                    onConfirm={(task) => confirmTaskById(task.id)}
+                    onReject={(task) => rejectTaskById(task.id)}
                   />
                 ))}
 
@@ -287,7 +362,8 @@ export function ParentApp({ account, onLogout }: { account: Account; onLogout: (
 
           <p className="under-sheet-note">
             Lo que no se haga hoy pasa mañana solo: las tareas normales se arrastran, y a las que tienen reloj se
-            les suma el tiempo que falte.
+            les suma el tiempo que falte. Cuando tu hijo/a marque una tarea sin reloj, te avisará aquí con una 🔔
+            para que la confirmes.
           </p>
         </div>
 

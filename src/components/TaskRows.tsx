@@ -34,6 +34,30 @@ export function ChildTaskRow({ task, now, parent, busy, onToggle, onTimer }: Chi
     );
   }
 
+  if (task.pendingConfirm) {
+    return (
+      <div className="task-row is-pending-confirm">
+        <div className="task-line">
+          <Checkbox
+            checked
+            onToggle={() => onToggle(task)}
+            disabled={busy}
+            label={`Retirar el aviso de ${task.title}`}
+          />
+          <span className="task-title" title={task.title}>
+            {task.title}
+          </span>
+          <span
+            className="chip chip-confirm"
+            title={`${parent ? parent.label : 'Tu padre o madre'} tiene que confirmar que ya la hiciste.`}
+          >
+            🔔 {parent ? `Esperando a ${parent.label}` : 'Esperando confirmación'}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
   const extra = timed && task.baseMinutes != null ? task.baseMinutes * 60 * (task.daysPending - 1) : 0;
   const remaining = timed ? remainingSeconds(task, now) : 0;
   const running = task.timerState === 'running';
@@ -102,6 +126,8 @@ interface ParentRowProps {
   onToggle: (task: Task) => void;
   onEdit: (task: Task) => void;
   onDelete: (task: Task) => void;
+  onConfirm: (task: Task) => void;
+  onReject: (task: Task) => void;
 }
 
 function RowActions({
@@ -127,7 +153,7 @@ function RowActions({
   );
 }
 
-export function ParentTaskRow({ task, now, busy, scheduled, onToggle, onEdit, onDelete }: ParentRowProps) {
+export function ParentTaskRow({ task, now, busy, scheduled, onToggle, onEdit, onDelete, onConfirm, onReject }: ParentRowProps) {
   const timed = task.baseMinutes != null;
   const carried = isCarried(task);
 
@@ -136,6 +162,12 @@ export function ParentTaskRow({ task, now, busy, scheduled, onToggle, onEdit, on
     mark = (
       <span className="calendar-mark" title={`Programada para el ${formatShortDate(task.currentDay)}`}>
         <CalendarIcon />
+      </span>
+    );
+  } else if (task.pendingConfirm) {
+    mark = (
+      <span className="confirm-mark" title="Esperando tu confirmación" aria-hidden="true">
+        🔔
       </span>
     );
   } else {
@@ -180,23 +212,42 @@ export function ParentTaskRow({ task, now, busy, scheduled, onToggle, onEdit, on
 
   const remaining = timed ? remainingSeconds(task, now) : 0;
   const running = task.timerState === 'running';
-  const stateText = running
-    ? 'En curso'
-    : task.timerState === 'paused' && task.doneSeconds > 0
-      ? 'En pausa'
-      : 'Sin empezar';
+  const stateText = task.pendingConfirm
+    ? 'Esperando tu confirmación'
+    : running
+      ? 'En curso'
+      : task.timerState === 'paused' && task.doneSeconds > 0
+        ? 'En pausa'
+        : 'Sin empezar';
 
   return (
-    <div className={`task-row ${timed ? 'is-timed' : ''}`}>
+    <div className={`task-row ${timed ? 'is-timed' : ''} ${task.pendingConfirm ? 'is-pending-confirm' : ''}`}>
       <div className="task-line">
         {mark}
         <span className="task-title" title={task.title}>
           {task.title}
         </span>
+        {task.pendingConfirm && (
+          <span className="chip chip-confirm" title="Tu hijo/a dice que ya la hizo; confírmalo o recházalo.">
+            🔔 dice que ya está hecha
+          </span>
+        )}
         {scheduled && <span className="chip chip-soft">🗓 {formatShortDate(task.currentDay)}</span>}
         {carryChip}
         <RowActions task={task} busy={busy} onEdit={onEdit} onDelete={onDelete} />
       </div>
+
+      {task.pendingConfirm && (
+        <div className="confirm-line">
+          <span className="confirm-note">¿Ya la hizo?</span>
+          <button type="button" className="confirm-btn" disabled={busy} onClick={() => onConfirm(task)}>
+            ✓ Confirmar
+          </button>
+          <button type="button" className="reject-btn" disabled={busy} onClick={() => onReject(task)}>
+            No la hizo
+          </button>
+        </div>
+      )}
 
       {timed && (
         <div className="timer-line parent-timer-line">

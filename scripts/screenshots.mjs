@@ -116,11 +116,22 @@ await seedExampleData();
   await parentPage.waitForTimeout(2600);
   await shot(parentPage, '06-parent-sees-running');
 
-  // Lucía marca "Hacer la cama" como hecha
+  // Lucía marca "Hacer la cama" (sin reloj): queda esperando la confirmación de Mamá
   const bedRow = childPage.locator('.task-row', { hasText: 'Hacer la cama' });
   await bedRow.getByRole('checkbox').click();
-  await childPage.waitForTimeout(900);
-  await shot(childPage, '07-child-after-done');
+  await bedRow.locator('.chip-confirm').waitFor({ timeout: 8000 });
+  await parentPage.locator('.confirm-notice', { hasText: 'Hacer la cama' }).waitFor({ timeout: 8000 });
+  await shot(childPage, '07-child-waiting-confirm');
+  await shot(parentPage, '06b-parent-confirm-notice');
+
+  // Mamá confirma desde el aviso y a Lucía le pasa a hecha
+  await parentPage
+    .locator('.confirm-notice', { hasText: 'Hacer la cama' })
+    .getByRole('button', { name: '✓ Confirmar' })
+    .click();
+  await childPage.locator('.divider ~ .task-row.is-completed', { hasText: 'Hacer la cama' }).waitFor({ timeout: 8000 });
+  await childPage.waitForTimeout(500);
+  await shot(childPage, '07b-child-after-done');
 
   await parentCtx.close();
   await childCtx.close();

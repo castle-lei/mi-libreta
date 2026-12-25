@@ -285,11 +285,13 @@ class EscenarioCompletoTests(TransactionTestCase):
             assert res['childId'] == ids['lucia']
             assert [c['name'] for c in res['children']] == ['Lucía', 'Mateo']
             assert res['children'][0]['pendingCount'] == 2
+            assert res['children'][0]['pendingConfirmCount'] == 0
             assert res['children'][0]['doneTodayCount'] == 0
             assert res['children'][0]['runningEndsAt'] is None
             assert res['children'][1]['pendingCount'] == 1
             assert len(res['tasks']) == 3
             assert res['history'] == []
+            assert res['pendingConfirmations'] == []
 
         self.check('sync de Ana (sin childId): primera hija = Lucía, con sus 3 tareas (incluida la de mañana)', sync_ana)
 
@@ -543,17 +545,57 @@ class EscenarioCompletoTests(TransactionTestCase):
 
         # ── 8. Marcar, deshacer, editar y borrar ──
         def complete_untimed() -> None:
-            done = s.ok('complete', {'userId': ids['lucia'], 'taskId': self.bed['id']})['task']
-            assert done['completed'] is True and done['completedAt'] == self.now
-            assert done['completedDay'] == DAY3 and done['doneSeconds'] == 0 and done['timerState'] == 'idle'
+            # Lucía marca una tarea sin reloj: NO queda hecha, avisa a su madre.
+            claim = s.ok('complete', {'userId': ids['lucia'], 'taskId': self.bed['id']})['task']
+            assert claim['completed'] is False and claim['pendingConfirm'] is True
+            assert claim['requestedAt'] == self.now and claim['completedAt'] is None
             view = s.ok('sync', {'userId': ids['lucia']})
-            assert any(t['id'] == self.bed['id'] and t['completed'] for t in view['tasks'])
+            bed_view = next(t for t in view['tasks'] if t['id'] == self.bed['id'])
+            assert bed_view['pendingConfirm'] is True and bed_view['completed'] is False
+            # La madre recibe el aviso y su resumen lo cuenta.
+            parent_view = s.ok('sync', {'userId': ids['ana']})
+            assert [p['taskId'] for p in parent_view['pendingConfirmations']] == [self.bed['id']]
+            notice = parent_view['pendingConfirmations'][0]
+            assert notice['childName'] == 'Lucía' and notice['title'] == 'Hacer la cama'
+            assert notice['requestedAt'] == self.now and notice['childId'] == ids['lucia']
+            lucia = next(c for c in parent_view['children'] if c['id'] == ids['lucia'])
+            assert lucia['pendingConfirmCount'] == 1 and lucia['doneTodayCount'] == 0
+            # Permisos y estados: solo el padre/madre dueño confirma; hace falta aviso previo.
+            s.fails('confirmTask', {'parentId': ids['lucia'], 'taskId': self.bed['id']}, 'FORBIDDEN')
+            s.fails('rejectTask', {'parentId': ids['lucia'], 'taskId': self.bed['id']}, 'FORBIDDEN')
+            s.fails('confirmTask', {'parentId': ids['luis'], 'taskId': self.bed['id']}, 'NOT_FOUND')
+            s.fails('rejectTask', {'parentId': ids['luis'], 'taskId': self.bed['id']}, 'NOT_FOUND')
+            # Retirar el aviso desde la hija (deshacer) lo quita.
+            cancel = s.ok('uncomplete', {'userId': ids['lucia'], 'taskId': self.bed['id']})['task']
+            assert cancel['pendingConfirm'] is False and cancel['requestedAt'] is None
+            assert s.ok('sync', {'userId': ids['ana']})['pendingConfirmations'] == []
+            s.fails('confirmTask', {'parentId': ids['ana'], 'taskId': self.bed['id']}, 'INVALID')
+            s.fails('rejectTask', {'parentId': ids['ana'], 'taskId': self.bed['id']}, 'INVALID')
+            # Volver a avisar y rechazar desde la madre: sigue pendiente y sin aviso.
+            s.ok('complete', {'userId': ids['lucia'], 'taskId': self.bed['id']})
+            rejected = s.ok('rejectTask', {'parentId': ids['ana'], 'taskId': self.bed['id']})['task']
+            assert rejected['pendingConfirm'] is False and rejected['completed'] is False
+            assert s.ok('sync', {'userId': ids['ana']})['pendingConfirmations'] == []
+            # Ahora avisa otra vez y la madre confirma: queda hecha hoy.
+            s.ok('complete', {'userId': ids['lucia'], 'taskId': self.bed['id']})
+            done = s.ok('confirmTask', {'parentId': ids['ana'], 'taskId': self.bed['id']})['task']
+            assert done['completed'] is True and done['pendingConfirm'] is False
+            assert done['completedAt'] == self.now and done['completedDay'] == DAY3
+            assert done['doneSeconds'] == 0 and done['timerState'] == 'idle'
+            assert s.ok('sync', {'userId': ids['ana']})['pendingConfirmations'] == []
+            s.fails('rejectTask', {'parentId': ids['ana'], 'taskId': self.bed['id']}, 'INVALID')
+            view2 = s.ok('sync', {'userId': ids['lucia']})
+            assert any(t['id'] == self.bed['id'] and t['completed'] for t in view2['tasks'])
             undone = s.ok('uncomplete', {'userId': ids['lucia'], 'taskId': self.bed['id']})['task']
             assert undone['completed'] is False and undone['completedAt'] is None and undone['completedDay'] is None
+            assert undone['pendingConfirm'] is False
             assert undone['doneSeconds'] == 0
             self.bed = undone
 
-        self.check('Marcar y deshacer una tarea sin reloj (Lucía marca «Hacer la cama»)', complete_untimed)
+        self.check(
+            'Tarea sin reloj: el hijo avisa, el padre recibe el aviso, puede rechazar o confirmar; deshacer vuelve a dejarla pendiente',
+            complete_untimed,
+        )
 
         def complete_timed() -> None:
             done = s.ok('complete', {'userId': ids['lucia'], 'taskId': self.eng['id']})['task']
@@ -670,14 +712,18 @@ class EscenarioCompletoTests(TransactionTestCase):
 
         def complete_twice() -> None:
             s.at(int(datetime(2026, 12, 27, 10, 0, 0, tzinfo=dt_timezone.utc).timestamp() * 1000))
-            first = s.ok('complete', {'userId': ids['lucia'], 'taskId': self.bed['id']})['task']
+            claimed = s.ok('complete', {'userId': ids['lucia'], 'taskId': self.bed['id']})['task']
+            assert claimed['pendingConfirm'] is True and claimed['completed'] is False
+            first = s.ok('confirmTask', {'parentId': ids['ana'], 'taskId': self.bed['id']})['task']
             s.at(self.now + 5 * MIN)
-            second = s.ok('complete', {'userId': ids['lucia'], 'taskId': self.bed['id']})['task']
+            second = s.ok('confirmTask', {'parentId': ids['ana'], 'taskId': self.bed['id']})['task']
             assert second['completedAt'] == first['completedAt']
             assert second['completedDay'] == DAY4
-            self.bed = second
+            third = s.ok('complete', {'userId': ids['ana'], 'taskId': self.bed['id']})['task']
+            assert third['completedAt'] == first['completedAt']
+            self.bed = third
 
-        self.check('«Marcar como hecha» dos veces no cambia la hora de fin', complete_twice)
+        self.check('confirmar o marcar como hecha dos veces no cambia la hora de fin', complete_twice)
 
         # ── 9. Historial, persistencia y cierre ──
         def history_cap() -> None:
@@ -686,6 +732,7 @@ class EscenarioCompletoTests(TransactionTestCase):
                 t = s.ok('createTask', {'parentId': ids['ana'], 'childId': ids['lucia'], 'title': f'Extra {i + 1}', 'minutes': None, 'day': 'today'})['task']
                 s.at(s.now + 1000)
                 s.ok('complete', {'userId': ids['lucia'], 'taskId': t['id']})
+                s.ok('confirmTask', {'parentId': ids['ana'], 'taskId': t['id']})
                 s.at(s.now + 1000)
             s.at(int(datetime(2026, 12, 28, 10, 0, 0, tzinfo=dt_timezone.utc).timestamp() * 1000))
             res = s.ok('sync', {'userId': ids['ana']})
@@ -827,3 +874,62 @@ class ApiHttpTests(TestCase):
                 res = self.client.get('/')
                 self.assertEqual(res.status_code, 503)
                 self.assertIn('npm run build', res.content.decode('utf-8'))
+
+
+@override_settings(TIME_ZONE='Europe/Madrid')
+class ConfirmacionTests(TestCase):
+    """Tareas sin reloj: aviso del hijo, confirmación del padre/madre y caducidad."""
+
+    def setUp(self) -> None:
+        res, _ = execute('registerParent', {'label': 'Mamá', 'name': 'Ana', 'gmail': 'ana@gmail.com'}, T0)
+        self.parent_id = res['account']['id']
+        res, _ = execute(
+            'addChild',
+            {'parentId': self.parent_id, 'name': 'Lucía', 'label': 'Hija', 'gmail': 'lucia@gmail.com'},
+            T0,
+        )
+        self.child_id = res['child']['id']
+
+    def create(self, title: str, minutes: int | None) -> dict:
+        res, _ = execute(
+            'createTask',
+            {'parentId': self.parent_id, 'childId': self.child_id, 'title': title, 'minutes': minutes, 'day': 'today'},
+            T0,
+        )
+        return res['task']
+
+    def test_aviso_caduca_al_dia_siguiente(self) -> None:
+        task = self.create('Hacer la cama', None)
+        res, _ = execute('complete', {'userId': self.child_id, 'taskId': task['id']}, T0)
+        self.assertTrue(res['task']['pendingConfirm'])
+
+        res, _ = execute('sync', {'userId': self.parent_id}, T0 + 24 * HOUR)
+        self.assertEqual(res['pendingConfirmations'], [])
+        child = res['children'][0]
+        self.assertEqual(child['pendingConfirmCount'], 0)
+        pending = next(t for t in res['tasks'] if t['id'] == task['id'])
+        self.assertFalse(pending['pendingConfirm'])
+        self.assertFalse(pending['completed'])
+        self.assertEqual(pending['daysPending'], 2)
+        self.assertIsNone(pending['requestedAt'])
+
+    def test_tarea_con_reloj_no_pide_confirmacion(self) -> None:
+        task = self.create('Inglés', 15)
+        res, _ = execute('complete', {'userId': self.child_id, 'taskId': task['id']}, T0)
+        self.assertTrue(res['task']['completed'])
+        self.assertFalse(res['task']['pendingConfirm'])
+        view, _ = execute('sync', {'userId': self.parent_id}, T0)
+        self.assertEqual(view['pendingConfirmations'], [])
+
+    def test_poner_reloj_a_tarea_avisa_quita_la_confirmacion(self) -> None:
+        task = self.create('Ordenar', None)
+        execute('complete', {'userId': self.child_id, 'taskId': task['id']}, T0)
+        res, _ = execute(
+            'updateTask',
+            {'parentId': self.parent_id, 'taskId': task['id'], 'title': 'Ordenar', 'minutes': 10},
+            T0,
+        )
+        self.assertFalse(res['task']['pendingConfirm'])
+        self.assertIsNone(res['task']['requestedAt'])
+        view, _ = execute('sync', {'userId': self.parent_id}, T0)
+        self.assertEqual(view['pendingConfirmations'], [])

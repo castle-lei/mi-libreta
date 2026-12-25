@@ -4,8 +4,10 @@ Modelos de datos de Mi Libreta.
 - Account: padre/madre o hijo/hija. El `uid` (p_... / c_...) es el id público que
   usa la app; `id` es solo el autoincremental interno de la base de datos.
 - Task: una tarea. Los tiempos se guardan en milisegundos UTC (created_at,
-  timer_started_at, completed_at, updated_at) y los días como texto
+  requested_at, timer_started_at, completed_at, updated_at) y los días como texto
   YYYY-MM-DD en la zona horaria configurada (MI_LIBRETA_TZ).
+  Las tareas sin reloj pasan por `pending_confirm`: el hijo avisa de que ya la
+  hizo y el padre/madre lo confirma antes de darla por hecha.
 """
 from django.db import models
 
@@ -62,6 +64,9 @@ class Task(models.Model):
     completed = models.BooleanField(default=False)
     completed_at = models.BigIntegerField(null=True, blank=True)
     completed_day = models.CharField(max_length=10, null=True, blank=True)
+    # Tareas sin reloj: el hijo/hija avisa de que ya la hizo y el padre/madre confirma.
+    pending_confirm = models.BooleanField(default=False)
+    requested_at = models.BigIntegerField(null=True, blank=True)
     updated_at = models.BigIntegerField()
 
     class Meta:

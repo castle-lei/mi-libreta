@@ -88,9 +88,10 @@ export function ChildApp({ account, onLogout }: { account: Account; onLogout: ()
 
   const onToggle = (task: Task) => {
     primeAudio();
+    const wasRequest = task.pendingConfirm;
     void runAction(task.id, async () => {
-      await callApi(task.completed ? 'uncomplete' : 'complete', { userId: account.id, taskId: task.id });
-      if (!task.completed) playTick();
+      await callApi(task.completed || wasRequest ? 'uncomplete' : 'complete', { userId: account.id, taskId: task.id });
+      if (!task.completed && !wasRequest) playTick();
     });
   };
 
@@ -108,6 +109,9 @@ export function ChildApp({ account, onLogout }: { account: Account; onLogout: ()
     .filter((t) => !t.completed)
     .sort((a, b) => Number(isCarried(b)) - Number(isCarried(a)) || a.createdAt - b.createdAt);
   const done = tasks.filter((t) => t.completed).sort((a, b) => (a.completedAt ?? 0) - (b.completedAt ?? 0));
+  const pendingActionable = pending.filter((t) => !t.pendingConfirm);
+  const pendingWaiting = pending.filter((t) => t.pendingConfirm);
+  const parentWord = parentInfo ? parentInfo.label : 'tu padre o madre';
 
   return (
     <div className="desk">
@@ -131,7 +135,11 @@ export function ChildApp({ account, onLogout }: { account: Account; onLogout: ()
                 )}
                 {data && (
                   <span className="sheet-count">
-                    {pending.length === 0 ? 'todo hecho 🎉' : `${pending.length} ${pending.length === 1 ? 'pendiente' : 'pendientes'}`}
+                    {pending.length === 0
+                      ? 'todo hecho 🎉'
+                      : pendingActionable.length === 0
+                        ? `${pendingWaiting.length} esperando confirmación`
+                        : `${pending.length} ${pending.length === 1 ? 'pendiente' : 'pendientes'}`}
                   </span>
                 )}
               </div>
@@ -193,8 +201,8 @@ export function ChildApp({ account, onLogout }: { account: Account; onLogout: ()
           </NotebookSheet>
 
           <p className="under-sheet-note">
-            Toca la casilla para marcar una tarea como hecha. En las que tienen reloj, pulsa «Iniciar»: al llegar a
-            cero se marcan solas.
+            Toca la casilla para decir que ya la hiciste. En las tareas sin reloj, {parentWord} tendrá que confirmarlo.
+            Las que tienen reloj se marcan solas al llegar a cero.
           </p>
         </div>
       </main>

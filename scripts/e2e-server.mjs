@@ -179,11 +179,39 @@ try {
     await row(child, 'Leer un cuento').waitFor({ timeout: 10000 });
   });
 
-  await step('la hija marca «Poner la mesa» como hecha y el padre lo ve al instante', async () => {
+  await step('la hija marca «Poner la mesa» (sin reloj) y le queda esperando la confirmación del padre', async () => {
     await row(child, 'Poner la mesa').getByRole('checkbox').click();
-    await child.locator('.divider ~ .task-row.is-completed', { hasText: 'Poner la mesa' }).waitFor({ timeout: 10000 });
+    await row(child, 'Poner la mesa').locator('.chip-confirm', { hasText: 'Esperando a Papá' }).waitFor({ timeout: 10000 });
+    assert(
+      (await child.locator('.divider ~ .task-row.is-completed', { hasText: 'Poner la mesa' }).count()) === 0,
+      'sin confirmación todavía no debe pasar a hechas',
+    );
+    const notice = parent.locator('.confirm-notice', { hasText: 'Poner la mesa' });
+    await notice.waitFor({ timeout: 10000 });
+    assert((await notice.innerText()).includes('dice que ya hizo'), 'el aviso debe decir que el hijo dice que ya la hizo');
+    await parent.locator('.task-row.is-pending-confirm', { hasText: 'Poner la mesa' }).waitFor({ timeout: 10000 });
+    await parent.locator('.sheet-count', { hasText: '0 de 3 hechas hoy' }).waitFor({ timeout: 10000 });
+  });
+
+  await step('el padre confirma desde el aviso y a la hija le pasa a hecha al instante', async () => {
+    await parent.locator('.confirm-notice', { hasText: 'Poner la mesa' }).getByRole('button', { name: '✓ Confirmar' }).click();
+    await parent.locator('.confirm-notice', { hasText: 'Poner la mesa' }).waitFor({ state: 'detached', timeout: 10000 });
     await parent.locator('.divider ~ .task-row.is-completed', { hasText: 'Poner la mesa' }).waitFor({ timeout: 10000 });
     await parent.locator('.sheet-count', { hasText: '1 de 3 hechas hoy' }).waitFor({ timeout: 10000 });
+    await child.locator('.divider ~ .task-row.is-completed', { hasText: 'Poner la mesa' }).waitFor({ timeout: 10000 });
+  });
+
+  await step('si el padre rechaza el aviso de «Leer un cuento», a la hija le vuelve a quedar pendiente', async () => {
+    await row(child, 'Leer un cuento').getByRole('checkbox').click();
+    const notice = parent.locator('.confirm-notice', { hasText: 'Leer un cuento' });
+    await notice.waitFor({ timeout: 10000 });
+    await notice.getByRole('button', { name: 'No la hizo' }).click();
+    await notice.waitFor({ state: 'detached', timeout: 10000 });
+    await row(child, 'Leer un cuento').getByRole('checkbox', { name: 'Marcar Leer un cuento como hecha' }).waitFor({ timeout: 10000 });
+    assert(
+      (await child.locator('.divider ~ .task-row.is-completed', { hasText: 'Leer un cuento' }).count()) === 0,
+      'una tarea rechazada no debe quedar hecha',
+    );
   });
 
   await step('el padre edita y luego borra «Leer un cuento»; desaparece también para la hija', async () => {
