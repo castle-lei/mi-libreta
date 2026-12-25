@@ -19,6 +19,9 @@ export function AddChildModal({ onClose, onAdd }: Props) {
 
   useEffect(() => {
     nameRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };

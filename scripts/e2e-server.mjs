@@ -105,7 +105,17 @@ try {
     await dialog.waitFor();
     await dialog.getByLabel('Nombre').fill(childName);
     await dialog.locator('.chips').getByRole('button', { name: 'Hija', exact: true }).click();
-    await dialog.getByLabel('Su Gmail').fill(childGmail);
+    const gmailInput = dialog.getByLabel('Su Gmail');
+    await gmailInput.click();
+    await gmailInput.pressSequentially('hija', { delay: 20 });
+    // La libreta se refresca sola cada 2,5 s: el foco debe seguir en el Gmail.
+    await parent.waitForTimeout(3200);
+    assert(
+      (await parent.evaluate(() => document.activeElement?.id)) === 'child-gmail',
+      'el foco no debe saltar del Gmail al nombre al refrescarse la libreta',
+    );
+    assert((await gmailInput.inputValue()) === 'hija', 'lo escrito en el Gmail no debe perderse');
+    await gmailInput.fill(childGmail);
     await dialog.getByRole('button', { name: 'Añadir', exact: true }).click();
     await dialog.waitFor({ state: 'detached' });
     await parent.getByRole('heading', { name: `Tareas de ${childName}` }).waitFor({ timeout: 10000 });
